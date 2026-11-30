@@ -54,9 +54,10 @@ test:
 test-release:
     cargo test --release --all --all-features
 
-# Run the game with the dev profile and the debug UI
-dev:
-    cargo run --features debug
+# Run the game with the dev profile and the debug UI. Bevy is linked
+# dynamically for faster incremental builds (dev only, never ship this).
+dev *args:
+    cargo run --features debug,bevy/dynamic_linking {{args}}
 
 # Run the game with the release profile
 release:
