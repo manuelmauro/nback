@@ -1,11 +1,10 @@
-use bevy::{prelude::*, ui::Pressed, ui_widgets::Button};
+use bevy::{
+    prelude::*,
+    ui::Checked,
+    ui_widgets::{Checkbox, ValueChange},
+};
 
 use crate::{game::settings::GameSettings, theme};
-
-#[derive(Component, Clone, Default)]
-pub struct Checkbox {
-    pub checked: bool,
-}
 
 /// Which settings field this checkbox controls.
 #[derive(Component, Clone, Default)]
@@ -21,44 +20,64 @@ pub enum CheckboxAction {
 #[derive(Component, Clone, Default)]
 pub struct CheckMark;
 
-type CheckboxQuery<'w> = (
-    &'w mut BackgroundColor,
-    &'w mut Checkbox,
-    &'w CheckboxAction,
-    &'w Children,
-);
-
-pub fn checkbox_system(
+/// Writes a toggled checkbox back to the game settings and updates its
+/// [`Checked`] state.
+pub fn on_checkbox_change(
+    change: On<ValueChange<bool>>,
+    actions: Query<&CheckboxAction, With<Checkbox>>,
     mut settings: ResMut<GameSettings>,
-    mut query: Query<CheckboxQuery, (Added<Pressed>, With<Button>)>,
-    mut check_marks: Query<&mut BackgroundColor, (With<CheckMark>, Without<Button>)>,
+    mut commands: Commands,
 ) {
-    for (mut color, mut checkbox, action, children) in &mut query {
-        {
-            checkbox.checked = !checkbox.checked;
-            *color = if checkbox.checked {
-                theme::ACCENT
-            } else {
-                theme::SURFACE
-            }
-            .into();
+    let Ok(action) = actions.get(change.source) else {
+        return;
+    };
+    let checked = change.value;
+    match action {
+        CheckboxAction::Position => settings.position = checked,
+        CheckboxAction::Color => settings.color = checked,
+        CheckboxAction::Shape => settings.shape = checked,
+        CheckboxAction::Sound => settings.sound = checked,
+    }
+    if checked {
+        commands.entity(change.source).insert(Checked);
+    } else {
+        commands.entity(change.source).remove::<Checked>();
+    }
+}
 
-            // Toggle check-mark visibility
-            for child in children.iter() {
-                if let Ok(mut bg) = check_marks.get_mut(child) {
-                    bg.0 = if checkbox.checked {
-                        theme::BG
-                    } else {
-                        Color::NONE
-                    };
-                }
-            }
+pub fn on_checked_insert(insert: On<Insert<Checked>>, mut colors: CheckboxColors) {
+    colors.apply(insert.entity, true);
+}
 
-            match action {
-                CheckboxAction::Position => settings.position = checkbox.checked,
-                CheckboxAction::Color => settings.color = checkbox.checked,
-                CheckboxAction::Shape => settings.shape = checkbox.checked,
-                CheckboxAction::Sound => settings.sound = checkbox.checked,
+pub fn on_checked_remove(remove: On<Remove<Checked>>, mut colors: CheckboxColors) {
+    colors.apply(remove.entity, false);
+}
+
+/// Background and check-mark colors for a checkbox in either state.
+pub fn checkbox_colors(checked: bool) -> (Color, Color) {
+    if checked {
+        (theme::ACCENT, theme::BG)
+    } else {
+        (theme::SURFACE, Color::NONE)
+    }
+}
+
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct CheckboxColors<'w, 's> {
+    boxes: Query<'w, 's, (&'static mut BackgroundColor, &'static Children), With<Checkbox>>,
+    marks: Query<'w, 's, &'static mut BackgroundColor, (With<CheckMark>, Without<Checkbox>)>,
+}
+
+impl CheckboxColors<'_, '_> {
+    fn apply(&mut self, entity: Entity, checked: bool) {
+        let (fill, mark) = checkbox_colors(checked);
+        let Ok((mut bg, children)) = self.boxes.get_mut(entity) else {
+            return;
+        };
+        bg.0 = fill;
+        for child in children.iter() {
+            if let Ok(mut mark_bg) = self.marks.get_mut(child) {
+                mark_bg.0 = mark;
             }
         }
     }

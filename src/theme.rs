@@ -1,7 +1,11 @@
 //! Design tokens and interaction palettes shared across the UI.
 
 use bevy::{
-    picking::hover::Hovered, prelude::*, text::FontSourceTemplate, ui::Pressed, ui_widgets::Button,
+    picking::hover::Hovered,
+    prelude::*,
+    text::FontSourceTemplate,
+    ui::Pressed,
+    ui_widgets::{ActivateOnPress, Button},
 };
 
 use crate::palette;
@@ -89,6 +93,12 @@ pub const BUTTON_SECONDARY: ButtonPalette = ButtonPalette::new(
     BORDER_PRESS,
 );
 
+/// Menu buttons keep their resting fill and tint to the accent colors on
+/// hover/press.
+pub const fn menu_palette(resting: Color) -> ButtonPalette {
+    ButtonPalette::new(resting, ACCENT_HOVER, ACCENT_PRESS, BORDER, BORDER, BORDER)
+}
+
 pub const BUTTON_GAME: ButtonPalette = ButtonPalette::new(
     GAME_BTN,
     GAME_BTN_HOVER,
@@ -131,9 +141,11 @@ impl ButtonPalette {
 }
 
 /// Turns a UI node into an interactive button: the headless widget (which
-/// inserts/removes [`Pressed`]) plus hover tracking.
+/// inserts/removes [`Pressed`] and triggers `Activate`) plus hover tracking.
+/// Buttons activate on press-down, so attach actions with
+/// `on(|activate: On<Activate>, ...| ...)`.
 pub fn button() -> impl Scene {
-    bsn! { Button Hovered }
+    bsn! { Button ActivateOnPress Hovered }
 }
 
 /// A text node in the UI font.
@@ -155,7 +167,7 @@ pub struct ThemePlugin;
 
 impl Plugin for ThemePlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, apply_button_palettes);
+        app.add_systems(Update, update_button_palettes);
     }
 }
 
@@ -167,11 +179,20 @@ type PaletteQuery<'w> = (
     &'w mut BorderColor,
 );
 
-fn apply_button_palettes(mut query: Query<PaletteQuery, With<Button>>) {
-    for (pressed, hovered, palette, mut bg, mut border) in &mut query {
-        let (fill, stroke) = palette.colors(ButtonState::new(pressed, *hovered));
-        bg.set_if_neq(BackgroundColor(fill));
-        border.set_if_neq(BorderColor::all(stroke));
+type PaletteChanged = Or<(Changed<Hovered>, Added<Pressed>, Changed<ButtonPalette>)>;
+
+/// Restyles buttons whose hover or press state changed since the last run.
+fn update_button_palettes(
+    changed: Query<Entity, (With<Button>, PaletteChanged)>,
+    mut released: RemovedComponents<Pressed>,
+    mut buttons: Query<PaletteQuery, With<Button>>,
+) {
+    for entity in changed.iter().chain(released.read()) {
+        if let Ok((pressed, hovered, palette, mut bg, mut border)) = buttons.get_mut(entity) {
+            let (fill, stroke) = palette.colors(ButtonState::new(pressed, *hovered));
+            bg.set_if_neq(BackgroundColor(fill));
+            border.set_if_neq(BorderColor::all(stroke));
+        }
     }
 }
 

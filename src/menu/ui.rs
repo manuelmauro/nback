@@ -1,7 +1,7 @@
 use bevy::{
-    input::mouse::{MouseScrollUnit, MouseWheel},
     prelude::*,
-    ui::Pressed,
+    ui::Checked,
+    ui_widgets::{Activate, ActivateOnPress, Checkbox},
 };
 
 use crate::{
@@ -11,8 +11,11 @@ use crate::{
 };
 
 use super::{
-    button::{MenuButtonAction, RestingColor},
-    checkbox::{CheckMark, Checkbox, CheckboxAction},
+    button::{MenuButtonAction, on_menu_button},
+    checkbox::{
+        CheckMark, CheckboxAction, checkbox_colors, on_checkbox_change, on_checked_insert,
+        on_checked_remove,
+    },
     text::NBackText,
 };
 
@@ -26,12 +29,9 @@ impl Plugin for UiPlugin {
             .add_systems(OnEnter(AppState::Menu), menu_ui)
             .add_systems(
                 Update,
-                (
-                    mouse_scroll,
-                    page_button_system,
-                    rebuild_score_table.run_if(resource_changed::<ScorePage>),
-                )
-                    .run_if(in_state(AppState::Menu)),
+                rebuild_score_table
+                    .run_if(in_state(AppState::Menu))
+                    .run_if(resource_changed::<ScorePage>),
             );
     }
 }
@@ -147,9 +147,12 @@ fn n_selector_row(n: usize) -> impl Scene {
 }
 
 fn round_button(label: &'static str, action: MenuButtonAction) -> impl Scene {
+    let palette = theme::menu_palette(theme::SURFACE);
     bsn! {
         @theme::button()
         action
+        palette
+        on(on_menu_button)
         Node {
             width: px(52),
             height: px(52),
@@ -159,7 +162,6 @@ fn round_button(label: &'static str, action: MenuButtonAction) -> impl Scene {
             align_items: AlignItems::Center,
         }
         BackgroundColor(theme::SURFACE)
-        RestingColor(theme::SURFACE)
         BorderColor::all(theme::BORDER)
         Children [ @theme::text(label, 36., theme::TEXT) ]
     }
@@ -200,16 +202,17 @@ fn cue_grid(settings: &GameSettings) -> impl Scene {
 }
 
 fn checkbox(checked: bool, action: CheckboxAction) -> impl Scene {
-    let (bg, mark_color) = if checked {
-        (theme::ACCENT, theme::BG)
-    } else {
-        (theme::SURFACE, Color::NONE)
-    };
+    let (bg, mark_color) = checkbox_colors(checked);
+    let checked = checked.then_some(bsn! { Checked });
 
     bsn! {
-        @theme::button()
+        Checkbox
+        ActivateOnPress
+        @{checked}
         action
-        Checkbox { checked }
+        on(on_checkbox_change)
+        on(on_checked_insert)
+        on(on_checked_remove)
         Node {
             width: px(36),
             height: px(36),
@@ -248,9 +251,12 @@ fn wide_button(
     bg: Color,
     text: Color,
 ) -> impl Scene {
+    let palette = theme::menu_palette(bg);
     bsn! {
         @theme::button()
         action
+        palette
+        on(on_menu_button)
         Node {
             width: px(360),
             height: px(height),
@@ -259,7 +265,6 @@ fn wide_button(
             align_items: AlignItems::Center,
         }
         BackgroundColor(bg)
-        RestingColor(bg)
         Children [ @theme::text(label, font_size, text) ]
     }
 }
@@ -318,6 +323,7 @@ fn page_button(label: &'static str, action: PageAction) -> impl Scene {
     bsn! {
         @theme::button()
         action
+        on(on_page_button)
         Node {
             width: px(40),
             height: px(36),
@@ -395,22 +401,20 @@ fn total_pages(count: usize) -> usize {
     }
 }
 
-/// Handle prev/next page button presses.
-fn page_button_system(
+/// Move to the previous/next score page.
+fn on_page_button(
+    activate: On<Activate>,
+    actions: Query<&PageAction>,
     scores: Res<ScoreHistory>,
     mut page: ResMut<ScorePage>,
-    query: Query<&PageAction, Added<Pressed>>,
 ) {
+    let Ok(action) = actions.get(activate.entity) else {
+        return;
+    };
     let max_page = total_pages(scores.0.len()).saturating_sub(1);
-    for action in &query {
-        match action {
-            PageAction::Prev => {
-                page.0 = page.0.saturating_sub(1);
-            }
-            PageAction::Next => {
-                page.0 = (page.0 + 1).min(max_page);
-            }
-        }
+    match action {
+        PageAction::Prev => page.0 = page.0.saturating_sub(1),
+        PageAction::Next => page.0 = (page.0 + 1).min(max_page),
     }
 }
 
@@ -440,33 +444,5 @@ fn rebuild_score_table(
     let pages = total_pages(scores.0.len());
     if let Ok(mut text) = page_text.single_mut() {
         text.0 = format!("{} / {}", page.0 + 1, pages);
-    }
-}
-
-// ── scroll ───────────────────────────────────────────────────────────
-
-#[derive(Component, Default)]
-struct ScrollingList {
-    position: f32,
-}
-
-fn mouse_scroll(
-    mut mouse_wheel_events: MessageReader<MouseWheel>,
-    mut query_list: Query<(&mut ScrollingList, &mut Node, &ChildOf, &ComputedNode)>,
-    query_node: Query<&ComputedNode>,
-) {
-    for mouse_wheel_event in mouse_wheel_events.read() {
-        for (mut scrolling_list, mut node, child_of, list_node) in &mut query_list {
-            let items_height = list_node.size().y;
-            let container_height = query_node.get(child_of.parent()).unwrap().size().y;
-            let max_scroll = (items_height - container_height).max(0.);
-            let dy = match mouse_wheel_event.unit {
-                MouseScrollUnit::Line => mouse_wheel_event.y * 20.,
-                MouseScrollUnit::Pixel => mouse_wheel_event.y,
-            };
-            scrolling_list.position += dy;
-            scrolling_list.position = scrolling_list.position.clamp(-max_scroll, 0.);
-            node.top = px(scrolling_list.position);
-        }
     }
 }

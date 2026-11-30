@@ -8,7 +8,7 @@ use self::{
     ui::{UiPlugin, button::GameButtonPlugin},
 };
 use crate::{config, state::AppState, theme};
-use bevy::{prelude::*, ui::Pressed};
+use bevy::{prelude::*, ui_widgets::Activate};
 pub mod phase;
 pub mod score;
 pub mod session;
@@ -22,12 +22,7 @@ impl Plugin for GamePlugin {
             .add_plugins((SessionPlugin, TilePlugin, UiPlugin, GameButtonPlugin))
             .add_systems(OnEnter(AppState::Game), setup_game)
             .add_systems(Update, toggle_pause.run_if(in_state(AppState::Game)))
-            .add_systems(OnEnter(phase::GamePhase::Paused), spawn_pause_overlay)
-            .add_systems(OnEnter(phase::GamePhase::Playing), despawn_pause_overlay)
-            .add_systems(
-                Update,
-                pause_button_system.run_if(in_state(phase::GamePhase::Paused)),
-            );
+            .add_systems(OnEnter(phase::GamePhase::Paused), spawn_pause_overlay);
     }
 }
 /// Spawn the arena, the tile with its first cue, and the session entity.
@@ -153,9 +148,6 @@ fn toggle_pause(
     }
 }
 #[derive(Component, Clone, Default)]
-struct PauseOverlay;
-
-#[derive(Component, Clone, Default)]
 enum PauseAction {
     #[default]
     Resume,
@@ -164,8 +156,7 @@ enum PauseAction {
 
 fn spawn_pause_overlay(mut commands: Commands) {
     commands.spawn_scene(bsn! {
-        PauseOverlay
-        DespawnOnExit::<AppState>(AppState::Game)
+        DespawnOnExit::<phase::GamePhase>(phase::GamePhase::Paused)
         Node {
             width: percent(100),
             height: percent(100),
@@ -218,6 +209,7 @@ fn pause_btn(
     bsn! {
         @theme::button()
         action
+        on(on_pause_button)
         Node {
             width: percent(100),
             height: px(52),
@@ -233,20 +225,17 @@ fn pause_btn(
     }
 }
 
-fn pause_button_system(
+fn on_pause_button(
+    activate: On<Activate>,
+    actions: Query<&PauseAction>,
     mut next_phase: ResMut<NextState<phase::GamePhase>>,
     mut next_app: ResMut<NextState<AppState>>,
-    query: Query<&PauseAction, Added<Pressed>>,
 ) {
-    for action in &query {
-        match action {
-            PauseAction::Resume => next_phase.set(phase::GamePhase::Playing),
-            PauseAction::Quit => next_app.set(AppState::Menu),
-        }
-    }
-}
-fn despawn_pause_overlay(mut commands: Commands, query: Query<Entity, With<PauseOverlay>>) {
-    for entity in &query {
-        commands.entity(entity).despawn();
+    let Ok(action) = actions.get(activate.entity) else {
+        return;
+    };
+    match action {
+        PauseAction::Resume => next_phase.set(phase::GamePhase::Playing),
+        PauseAction::Quit => next_app.set(AppState::Menu),
     }
 }
