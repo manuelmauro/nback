@@ -239,6 +239,10 @@ pub struct PersistencePlugin;
 
 impl Plugin for PersistencePlugin {
     fn build(&self, app: &mut App) {
+        let db = Database::open();
+        app.insert_resource(db.load_settings())
+            .insert_resource(db.load_scores())
+            .insert_resource(db);
         app.add_observer(record_game).add_systems(
             PostUpdate,
             save_settings.run_if(resource_changed::<GameSettings>),

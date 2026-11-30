@@ -3,9 +3,9 @@
 pub const REF_WIDTH: f32 = 720.0;
 pub const REF_HEIGHT: f32 = 1280.0;
 
-/// The world-space width the game was designed for.
-/// The camera projection is scaled so this many world units always fit the viewport.
-pub const WORLD_WIDTH: f32 = 720.0;
+/// The world-space extent the game was designed for. The camera projection is
+/// scaled so a square of this many world units always fits the viewport.
+pub const WORLD_SIZE: f32 = 720.0;
 
 // tile grid
 pub const TILE_SIZE: f32 = 100.0;

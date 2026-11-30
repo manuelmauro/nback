@@ -1,4 +1,10 @@
-use bevy::{camera::ScalingMode, prelude::*, ui::UiScale, window::WindowResolution};
+use bevy::{
+    camera::ScalingMode,
+    prelude::*,
+    ui::UiScale,
+    window::{PrimaryWindow, WindowResolution},
+    winit::WinitSettings,
+};
 use bevy_asset_loader::loading_state::{
     LoadingState, LoadingStateAppExt, config::ConfigureLoadingState,
 };
@@ -19,13 +25,11 @@ mod splash;
 mod state;
 mod theme;
 
-#[cfg(feature = "debug")]
-use crate::debug::DebugPlugin;
 use crate::{
-    asset::AudioAssets,
+    asset::{AudioAssets, UiAssets},
     game::GamePlugin,
     menu::MenuPlugin,
-    persistence::{Database, PersistencePlugin},
+    persistence::PersistencePlugin,
     splash::SplashPlugin,
     state::AppState,
 };
@@ -33,15 +37,13 @@ use crate::{
 fn main() {
     let mut app = App::new();
 
-    // Open (or create) the database and load persisted state.
-    let db = Database::open();
-    let settings = db.load_settings();
-    let scores = db.load_scores();
-
     app.add_plugins(EmbeddedAssetPlugin::default())
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
-                resolution: WindowResolution::new(720, 1280),
+                resolution: WindowResolution::new(
+                    config::REF_WIDTH as u32,
+                    config::REF_HEIGHT as u32,
+                ),
                 title: "Dual-N-Back".to_string(),
                 // In the browser: draw into the page's canvas, fill it, and
                 // keep Space and arrow keys from scrolling the page.
@@ -57,11 +59,9 @@ fn main() {
         .add_loading_state(
             LoadingState::new(AppState::AssetLoading)
                 .continue_to_state(AppState::Menu)
-                .load_collection::<AudioAssets>(),
+                .load_collection::<AudioAssets>()
+                .load_collection::<UiAssets>(),
         )
-        .insert_resource(settings)
-        .insert_resource(scores)
-        .insert_resource(db)
         .add_plugins((
             AudioPlugin,
             PersistencePlugin,
@@ -72,9 +72,17 @@ fn main() {
         ));
 
     #[cfg(feature = "debug")]
-    app.add_plugins(DebugPlugin);
+    app.add_plugins(debug::DebugPlugin);
 
     app.add_systems(Startup, setup)
+        // The menu only changes on input, so it doesn't need to redraw
+        // continuously; the splash screen and the game do.
+        .add_systems(OnEnter(AppState::Menu), |mut commands: Commands| {
+            commands.insert_resource(WinitSettings::desktop_app())
+        })
+        .add_systems(OnExit(AppState::Menu), |mut commands: Commands| {
+            commands.insert_resource(WinitSettings::game())
+        })
         .add_systems(Update, (fit_ui_scale, log_transitions))
         .run();
 }
@@ -82,8 +90,8 @@ fn main() {
 fn setup(mut commands: Commands) {
     let projection = Projection::Orthographic(OrthographicProjection {
         scaling_mode: ScalingMode::AutoMin {
-            min_width: config::WORLD_WIDTH,
-            min_height: config::WORLD_WIDTH,
+            min_width: config::WORLD_SIZE,
+            min_height: config::WORLD_SIZE,
         },
         ..OrthographicProjection::default_2d()
     });
@@ -95,10 +103,12 @@ fn setup(mut commands: Commands) {
 }
 
 /// Keeps the UI scale in sync with the window size so that all `Val::Px` values
-/// (authored for the 720×1280 reference resolution) scale uniformly.
-fn fit_ui_scale(mut ui_scale: ResMut<UiScale>, window: Single<&Window>) {
+/// (authored for the reference resolution) scale uniformly.
+fn fit_ui_scale(
+    mut ui_scale: ResMut<UiScale>,
+    window: Single<&Window, (With<PrimaryWindow>, Changed<Window>)>,
+) {
     let scale = (window.width() / config::REF_WIDTH).min(window.height() / config::REF_HEIGHT);
-
     if ui_scale.0 != scale {
         ui_scale.0 = scale;
     }

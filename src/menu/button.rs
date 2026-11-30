@@ -6,6 +6,7 @@ use crate::{settings::GameSettings, state::AppState, theme};
 pub enum MenuButtonAction {
     #[default]
     Play,
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Quit,
     IncreaseN,
     DecreaseN,
@@ -43,9 +44,16 @@ impl MenuButton {
             MenuButtonVariant::Stepper => {
                 (52., 52., 2., theme::FONT_2XL, theme::SURFACE, theme::TEXT)
             }
-            MenuButtonVariant::Primary => (360., 64., 0., theme::FONT_XL, theme::ACCENT, theme::BG),
+            MenuButtonVariant::Primary => (
+                theme::MENU_WIDTH,
+                64.,
+                0.,
+                theme::FONT_XL,
+                theme::ACCENT,
+                theme::TEXT_ON_ACCENT,
+            ),
             MenuButtonVariant::Secondary => (
-                360.,
+                theme::MENU_WIDTH,
                 48.,
                 0.,
                 theme::FONT_MD,
@@ -53,9 +61,8 @@ impl MenuButton {
                 theme::TEXT_MUTED,
             ),
         };
-        let palette = theme::menu_palette(bg);
         bsn! {
-            @theme::button()
+            @theme::styled_button(theme::menu_palette(bg))
             on(on_menu_button)
             Node {
                 width: px(width),
@@ -64,9 +71,6 @@ impl MenuButton {
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
             }
-            BackgroundColor(bg)
-            BorderColor::all(theme::BORDER)
-            palette
             Children [ @theme::text(label, font_size, text) ]
         }
     }
@@ -84,9 +88,7 @@ fn on_menu_button(
         return;
     };
     match button.action {
-        MenuButtonAction::Play => {
-            app_state.set(AppState::Game);
-        }
+        MenuButtonAction::Play => app_state.set(AppState::Game),
         MenuButtonAction::Quit => {
             exit.write(AppExit::Success);
         }

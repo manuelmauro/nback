@@ -295,5 +295,8 @@ pub const SP_MD: Val = Val::Px(16.0);
 pub const SP_LG: Val = Val::Px(24.0);
 pub const SP_XL: Val = Val::Px(32.0);
 
+/// Width of the menu cards and full-width menu buttons.
+pub const MENU_WIDTH: f32 = 360.0;
+
 pub const STROKE_SM: Val = Val::Px(1.0);
 pub const STROKE_MD: Val = Val::Px(2.0);
