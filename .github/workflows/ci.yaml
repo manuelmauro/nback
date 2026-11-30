@@ -10,26 +10,20 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Run cargo test
-  test:
-    name: Test Suite
+  # The same checks as `just ci` (minus the native build) plus a wasm lint.
+  check:
+    name: Format, Clippy, Test
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout sources
         uses: actions/checkout@v7
+      - name: Install the toolchain from rust-toolchain.toml
+        run: rustup toolchain install
       - name: Cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo-test-${{ hashFiles('**/Cargo.toml') }}
-      - name: Install nightly toolchain
-        uses: dtolnay/rust-toolchain@nightly
+        uses: Swatinem/rust-cache@v2
+      - name: Install just
+        uses: extractions/setup-just@v4
       - name: Install Dependencies
         run: |
           sudo apt-get update
@@ -42,60 +36,14 @@ jobs:
             libxkbcommon-x11-0 \
             libwayland-dev \
             libxkbcommon-dev
-      - name: Run cargo test
-        run: cargo test
-
-  # Run cargo clippy -- -D warnings
-  clippy_check:
-    name: Clippy
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout sources
-        uses: actions/checkout@v7
-      - name: Cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo-clippy-${{ hashFiles('**/Cargo.toml') }}
-      - name: Install nightly toolchain
-        uses: dtolnay/rust-toolchain@nightly
-        with:
-          components: clippy
-      - name: Install Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends \
-            g++ \
-            pkg-config \
-            libx11-dev \
-            libasound2-dev \
-            libudev-dev \
-            libxkbcommon-x11-0 \
-            libwayland-dev \
-            libxkbcommon-dev
-      - name: Run clippy
-        run: cargo clippy -- -D warnings
-
-  # Run cargo fmt --all -- --check
-  format:
-    name: Format
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout sources
-        uses: actions/checkout@v7
-      - name: Install nightly toolchain
-        uses: dtolnay/rust-toolchain@nightly
-        with:
-          components: rustfmt
-      - name: Run cargo fmt
-        run: cargo fmt --all -- --check
+      - name: Check formatting
+        run: just fmt-check
+      - name: Clippy (native, all targets and features)
+        run: just clippy
+      - name: Clippy (wasm)
+        run: just clippy-wasm
+      - name: Test
+        run: just test
 
   # Build and package the web target
   wasm:
@@ -105,20 +53,10 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v7
+      - name: Install the toolchain from rust-toolchain.toml
+        run: rustup toolchain install
       - name: Cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/bin/
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo-wasm-${{ hashFiles('**/Cargo.lock') }}
-      - name: Install nightly toolchain
-        uses: dtolnay/rust-toolchain@nightly
-        with:
-          targets: wasm32-unknown-unknown
+        uses: Swatinem/rust-cache@v2
       - name: Install just
         uses: extractions/setup-just@v4
       - name: Install wasm-bindgen-cli

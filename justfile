@@ -2,10 +2,10 @@
 default:
     @just --list
 
-# Setup development environment
+# Setup development environment (rust-toolchain.toml pins the toolchain,
+# its components and the wasm target)
 setup:
-    rustup component add rustfmt clippy
-    rustup target add wasm32-unknown-unknown
+    rustup toolchain install
     just install-wasm-bindgen
     cargo fetch
     lefthook install
@@ -25,6 +25,10 @@ fmt:
 # Run rust clippy with debug profile
 clippy:
     cargo clippy --all --all-targets --all-features -- -D warnings
+
+# Run rust clippy for the browser build
+clippy-wasm:
+    cargo clippy --target wasm32-unknown-unknown -- -D warnings
 
 # Run rust clippy with release profile
 clippy-release:
@@ -97,8 +101,8 @@ web:
 web-serve: web
     python3 -m http.server 8000 -d target/web
 
-# Run all CI checks (fmt, clippy, test, build)
-ci: fmt clippy test build
+# Run all CI checks (fmt, clippy for native and wasm, test, build)
+ci: fmt clippy clippy-wasm test build
 
 # Generate documentation
 doc:
