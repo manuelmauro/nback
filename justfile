@@ -52,17 +52,13 @@ test:
 test-release:
     cargo test --release --all --all-features
 
-# Run the game with the dev profile
+# Run the game with the dev profile and the debug UI
 dev:
-    cargo run
+    cargo run --features debug
 
 # Run the game with the release profile
 release:
     cargo run --release
-
-# Run the game with debug UI
-run-debug:
-    cargo run --features debug
 
 # Run all CI checks (fmt, clippy, test, build)
 ci: fmt clippy test build
