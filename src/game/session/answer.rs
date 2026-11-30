@@ -4,7 +4,7 @@ use bevy::prelude::*;
 ///
 /// Lives as a component on the session entity so it is automatically
 /// cleaned up when the game ends.
-#[derive(Component, Debug, Default)]
+#[derive(Component, Clone, Debug, Default)]
 pub struct Answer {
     pub position: bool,
     pub color: bool,

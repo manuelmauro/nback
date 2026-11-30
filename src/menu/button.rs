@@ -2,8 +2,9 @@ use bevy::{picking::hover::Hovered, prelude::*, ui::Pressed, ui_widgets::Button}
 
 use crate::{game::settings::GameSettings, state::AppState, theme};
 
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 pub enum MenuButtonAction {
+    #[default]
     Play,
     Quit,
     IncreaseN,
@@ -12,7 +13,7 @@ pub enum MenuButtonAction {
 
 /// Stores the button's resting background color so it can be restored
 /// after hover/press.
-#[derive(Component, Deref)]
+#[derive(Component, Clone, Default, Deref)]
 pub struct RestingColor(pub Color);
 
 pub fn menu_button_system(

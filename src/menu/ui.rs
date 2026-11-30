@@ -41,120 +41,115 @@ impl Plugin for UiPlugin {
 pub struct ScorePage(pub usize);
 
 /// Marker for the score table container so we can rebuild it.
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 struct ScoreTableContainer;
 
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 enum PageAction {
+    #[default]
     Prev,
     Next,
 }
 
 /// Marker for the page info text (e.g. "1 / 3").
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 struct PageInfoText;
 
 pub fn menu_ui(
     mut commands: Commands,
-    asset_server: Res<AssetServer>,
     settings: Res<GameSettings>,
-    scores: ResMut<ScoreHistory>,
+    scores: Res<ScoreHistory>,
     mut page: ResMut<ScorePage>,
 ) {
-    let font = asset_server.load("embedded://fonts/FiraSans-Bold.ttf");
-
     // Reset to first page when entering the menu (scores may have changed).
     page.0 = 0;
 
-    let root = commands
-        .spawn((
-            DespawnOnExit(AppState::Menu),
+    commands.spawn_scene(bsn! {
+        DespawnOnExit::<AppState>(AppState::Menu)
+        Node {
+            width: percent(100),
+            height: percent(100),
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Center,
+            padding: UiRect::all(theme::SP_MD),
+            row_gap: theme::SP_SM,
+        }
+        Children [
+            // Title
             Node {
-                width: percent(100),
-                height: percent(100),
-                flex_direction: FlexDirection::Column,
-                align_items: AlignItems::Center,
-                padding: UiRect::all(theme::SP_MD),
-                row_gap: theme::SP_SM,
-                ..default()
-            },
-            children![
-                // Title
-                (
-                    Node {
-                        justify_content: JustifyContent::Center,
-                        padding: UiRect::vertical(theme::SP_LG),
-                        ..default()
-                    },
-                    children![game_title(font.clone())],
-                ),
-                // N selector section
-                card_node(children![n_selector_row(&settings, font.clone())]),
-                // Cue toggles section
-                card_node(children![cue_grid(&settings, font.clone())]),
-                // Primary menu actions
-                play_button(font.clone()),
-                quit_button(font.clone()),
-            ],
-        ))
-        .id();
-
-    spawn_score_section(&mut commands, root, &scores, font);
+                justify_content: JustifyContent::Center,
+                padding: UiRect::vertical(theme::SP_LG),
+            }
+            Children [ @theme::text("Dual-N-Back", 72., theme::ACCENT) ]
+            --
+            // N selector section
+            @card(n_selector_row(settings.n))
+            --
+            // Cue toggles section
+            @card(cue_grid(&settings))
+            --
+            // Primary menu actions
+            @wide_button("PLAY", MenuButtonAction::Play, 64., 32., theme::ACCENT, theme::BG)
+            --
+            @wide_button(
+                "Quit",
+                MenuButtonAction::Quit,
+                48.,
+                24.,
+                theme::SURFACE_ALT,
+                theme::TEXT_MUTED
+            )
+            --
+            @score_section(&scores)
+        ]
+    });
 }
 
 // ── widgets ──────────────────────────────────────────────────────────
 
-fn card_node(children: impl Bundle) -> impl Bundle {
-    (
+fn card(content: impl Scene) -> impl Scene {
+    bsn! {
         Node {
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
             width: px(360),
             padding: UiRect::all(theme::SP_LG),
             border_radius: BorderRadius::all(theme::RADIUS_LG),
-            ..default()
-        },
-        BackgroundColor(theme::SURFACE),
-        children,
-    )
+        }
+        BackgroundColor(theme::SURFACE)
+        Children [ @content ]
+    }
 }
 
-fn game_title(font: Handle<Font>) -> impl Bundle {
-    (
-        Text::new("Dual-N-Back"),
-        TextFont {
-            font: font.into(),
-            font_size: FontSize::Px(72.0),
-            ..default()
-        },
-        TextColor(theme::ACCENT),
-    )
-}
-
-fn n_selector_row(settings: &GameSettings, font: Handle<Font>) -> impl Bundle {
-    (
+fn n_selector_row(n: usize) -> impl Scene {
+    let n_back = format!("{n}-Back");
+    bsn! {
         Node {
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
             column_gap: theme::SP_LG,
-            ..default()
-        },
-        children![
-            round_button("-", MenuButtonAction::DecreaseN, font.clone()),
-            nback_label(settings, font.clone()),
-            round_button("+", MenuButtonAction::IncreaseN, font),
-        ],
-    )
+        }
+        Children [
+            @round_button("-", MenuButtonAction::DecreaseN)
+            --
+            Node {
+                min_width: px(120),
+                justify_content: JustifyContent::Center,
+            }
+            Children [
+                @theme::text(n_back, 48., theme::TEXT)
+                NBackText
+            ]
+            --
+            @round_button("+", MenuButtonAction::IncreaseN)
+        ]
+    }
 }
 
-fn round_button(
-    label: &str,
-    action: MenuButtonAction,
-    font: Handle<Font>,
-) -> impl Bundle + use<'_> {
-    (
-        theme::button(),
-        action,
+fn round_button(label: &'static str, action: MenuButtonAction) -> impl Scene {
+    bsn! {
+        @theme::button()
+        action
         Node {
             width: px(52),
             height: px(52),
@@ -162,76 +157,59 @@ fn round_button(
             border_radius: BorderRadius::all(theme::RADIUS_FULL),
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
-            ..default()
-        },
-        BackgroundColor(theme::SURFACE),
-        RestingColor(theme::SURFACE),
-        BorderColor::all(theme::BORDER),
-        children![(
-            Text::new(label),
-            TextFont {
-                font: font.into(),
-                font_size: FontSize::Px(36.0),
-                ..default()
-            },
-            TextColor(theme::TEXT),
-        )],
-    )
+        }
+        BackgroundColor(theme::SURFACE)
+        RestingColor(theme::SURFACE)
+        BorderColor::all(theme::BORDER)
+        Children [ @theme::text(label, 36., theme::TEXT) ]
+    }
 }
 
-fn nback_label(settings: &GameSettings, font: Handle<Font>) -> impl Bundle {
-    (
-        Node {
-            min_width: px(120),
-            justify_content: JustifyContent::Center,
-            ..default()
-        },
-        children![(
-            Text::new(format!("{}-Back", settings.n)),
-            TextFont {
-                font: font.into(),
-                font_size: FontSize::Px(48.0),
-                ..default()
-            },
-            TextColor(theme::TEXT),
-            NBackText,
-        )],
-    )
-}
-
-fn cue_grid(settings: &GameSettings, font: Handle<Font>) -> impl Bundle {
-    (
+fn cue_grid(settings: &GameSettings) -> impl Scene {
+    let (position, color, shape, sound) = (
+        settings.position,
+        settings.color,
+        settings.shape,
+        settings.sound,
+    );
+    bsn! {
         Node {
             display: Display::Grid,
-            grid_template_columns: vec![GridTrack::min_content(), GridTrack::fr(1.0)],
+            grid_template_columns: { vec![GridTrack::min_content(), GridTrack::fr(1.0)] },
             row_gap: theme::SP_MD,
             column_gap: theme::SP_LG,
-            ..default()
-        },
-        children![
-            checkbox(settings.position, CheckboxAction::Position),
-            cue_label("Position", font.clone()),
-            checkbox(settings.color, CheckboxAction::Color),
-            cue_label("Color", font.clone()),
-            checkbox(settings.shape, CheckboxAction::Shape),
-            cue_label("Shape", font.clone()),
-            checkbox(settings.sound, CheckboxAction::Sound),
-            cue_label("Sound", font),
-        ],
-    )
+        }
+        Children [
+            @checkbox(position, CheckboxAction::Position)
+            --
+            @cue_label("Position")
+            --
+            @checkbox(color, CheckboxAction::Color)
+            --
+            @cue_label("Color")
+            --
+            @checkbox(shape, CheckboxAction::Shape)
+            --
+            @cue_label("Shape")
+            --
+            @checkbox(sound, CheckboxAction::Sound)
+            --
+            @cue_label("Sound")
+        ]
+    }
 }
 
-fn checkbox(checked: bool, action: CheckboxAction) -> impl Bundle {
+fn checkbox(checked: bool, action: CheckboxAction) -> impl Scene {
     let (bg, mark_color) = if checked {
         (theme::ACCENT, theme::BG)
     } else {
         (theme::SURFACE, Color::NONE)
     };
 
-    (
-        theme::button(),
-        action,
-        Checkbox { checked },
+    bsn! {
+        @theme::button()
+        action
+        Checkbox { checked }
         Node {
             width: px(36),
             height: px(36),
@@ -239,246 +217,124 @@ fn checkbox(checked: bool, action: CheckboxAction) -> impl Bundle {
             border_radius: BorderRadius::all(theme::RADIUS_SM),
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
-            ..default()
-        },
-        BorderColor::all(theme::BORDER),
-        BackgroundColor(bg),
-        children![(
+        }
+        BorderColor::all(theme::BORDER)
+        BackgroundColor(bg)
+        Children [
             Node {
                 width: px(16),
                 height: px(16),
                 border_radius: BorderRadius::all(theme::RADIUS_SM),
-                ..default()
-            },
-            BackgroundColor(mark_color),
-            CheckMark,
-        )],
-    )
+            }
+            BackgroundColor(mark_color)
+            CheckMark
+        ]
+    }
 }
 
-fn cue_label(label: &str, font: Handle<Font>) -> impl Bundle + use<'_> {
-    (
-        Text::new(label),
-        TextFont {
-            font: font.into(),
-            font_size: FontSize::Px(28.0),
-            ..default()
-        },
-        TextColor(theme::TEXT),
-        Node {
-            align_self: AlignSelf::Center,
-            ..default()
-        },
-    )
+fn cue_label(label: &'static str) -> impl Scene {
+    bsn! {
+        @theme::text(label, 28., theme::TEXT)
+        Node { align_self: AlignSelf::Center }
+    }
 }
 
-fn play_button(font: Handle<Font>) -> impl Bundle {
-    (
-        theme::button(),
-        MenuButtonAction::Play,
+/// Full-width primary menu action (Play / Quit).
+fn wide_button(
+    label: &'static str,
+    action: MenuButtonAction,
+    height: f32,
+    font_size: f32,
+    bg: Color,
+    text: Color,
+) -> impl Scene {
+    bsn! {
+        @theme::button()
+        action
         Node {
             width: px(360),
-            height: px(64),
+            height: px(height),
             border_radius: BorderRadius::all(theme::RADIUS_MD),
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
-            ..default()
-        },
-        BackgroundColor(theme::ACCENT),
-        RestingColor(theme::ACCENT),
-        children![(
-            Text::new("PLAY"),
-            TextFont {
-                font: font.into(),
-                font_size: FontSize::Px(32.0),
-                ..default()
-            },
-            TextColor(theme::BG),
-        )],
-    )
-}
-
-fn quit_button(font: Handle<Font>) -> impl Bundle {
-    (
-        theme::button(),
-        MenuButtonAction::Quit,
-        Node {
-            width: px(360),
-            height: px(48),
-            border_radius: BorderRadius::all(theme::RADIUS_MD),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-            ..default()
-        },
-        BackgroundColor(theme::SURFACE_ALT),
-        RestingColor(theme::SURFACE_ALT),
-        children![(
-            Text::new("Quit"),
-            TextFont {
-                font: font.into(),
-                font_size: FontSize::Px(24.0),
-                ..default()
-            },
-            TextColor(theme::TEXT_MUTED),
-        )],
-    )
+        }
+        BackgroundColor(bg)
+        RestingColor(bg)
+        Children [ @theme::text(label, font_size, text) ]
+    }
 }
 
 // ── score history ────────────────────────────────────────────────────
 
-fn spawn_score_section(
-    commands: &mut Commands,
-    parent: Entity,
-    scores: &ScoreHistory,
-    font: Handle<Font>,
-) {
+fn score_section(scores: &ScoreHistory) -> impl Scene {
     let total_pages = total_pages(scores.0.len());
+    let rows = score_rows(scores, 0);
+    let pagination = (total_pages > 1).then(|| bsn_list! { @pagination(total_pages) });
 
-    let section = commands
-        .spawn((Node {
+    bsn! {
+        Node {
             flex_direction: FlexDirection::Column,
             width: px(360),
             row_gap: theme::SP_SM,
-            ..default()
-        },))
-        .with_children(|col| {
+        }
+        Children [
             // Table
-            col.spawn((
-                ScoreTableContainer,
-                Node {
-                    flex_direction: FlexDirection::Column,
-                    padding: UiRect::all(theme::SP_SM),
-                    border_radius: BorderRadius::all(theme::RADIUS_LG),
-                    ..default()
-                },
-                BackgroundColor(theme::SURFACE),
-            ))
-            .with_children(|table| {
-                build_score_rows(table, scores, 0, font.clone());
-            });
-
-            // Pagination controls
-            if total_pages > 1 {
-                col.spawn(Node {
-                    flex_direction: FlexDirection::Row,
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    column_gap: theme::SP_MD,
-                    ..default()
-                })
-                .with_children(|row| {
-                    // Prev
-                    row.spawn((
-                        theme::button(),
-                        PageAction::Prev,
-                        Node {
-                            width: px(40),
-                            height: px(36),
-                            justify_content: JustifyContent::Center,
-                            align_items: AlignItems::Center,
-                            border_radius: BorderRadius::all(theme::RADIUS_SM),
-                            ..default()
-                        },
-                        BackgroundColor(theme::SURFACE),
-                    ))
-                    .with_children(|btn| {
-                        btn.spawn((
-                            Text::new("‹"),
-                            TextFont {
-                                font: font.clone().into(),
-                                font_size: FontSize::Px(28.0),
-                                ..default()
-                            },
-                            TextColor(theme::TEXT),
-                        ));
-                    });
-
-                    // Page info
-                    row.spawn((
-                        Text::new(format!("1 / {}", total_pages)),
-                        TextFont {
-                            font: font.clone().into(),
-                            font_size: FontSize::Px(20.0),
-                            ..default()
-                        },
-                        TextColor(theme::TEXT_MUTED),
-                        PageInfoText,
-                    ));
-
-                    // Next
-                    row.spawn((
-                        theme::button(),
-                        PageAction::Next,
-                        Node {
-                            width: px(40),
-                            height: px(36),
-                            justify_content: JustifyContent::Center,
-                            align_items: AlignItems::Center,
-                            border_radius: BorderRadius::all(theme::RADIUS_SM),
-                            ..default()
-                        },
-                        BackgroundColor(theme::SURFACE),
-                    ))
-                    .with_children(|btn| {
-                        btn.spawn((
-                            Text::new("›"),
-                            TextFont {
-                                font: font.clone().into(),
-                                font_size: FontSize::Px(28.0),
-                                ..default()
-                            },
-                            TextColor(theme::TEXT),
-                        ));
-                    });
-                });
+            ScoreTableContainer
+            Node {
+                flex_direction: FlexDirection::Column,
+                padding: UiRect::all(theme::SP_SM),
+                border_radius: BorderRadius::all(theme::RADIUS_LG),
             }
-        })
-        .id();
-
-    commands.entity(parent).add_child(section);
+            BackgroundColor(theme::SURFACE)
+            Children [ {rows} ]
+            --
+            // Pagination controls
+            {pagination}
+        ]
+    }
 }
 
-fn build_score_rows(
-    table: &mut ChildSpawnerCommands,
-    scores: &ScoreHistory,
-    page: usize,
-    font: Handle<Font>,
-) {
-    let header_font = TextFont {
-        font: font.clone().into(),
-        font_size: FontSize::Px(22.0),
-        ..default()
-    };
-    let row_font = TextFont {
-        font: font.clone().into(),
-        font_size: FontSize::Px(20.0),
-        ..default()
-    };
-
-    // Header
-    table
-        .spawn(Node {
+fn pagination(total_pages: usize) -> impl Scene {
+    let info = format!("1 / {total_pages}");
+    bsn! {
+        Node {
             flex_direction: FlexDirection::Row,
+            justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
-            ..default()
-        })
-        .with_children(|row| {
-            for label in ["N", "Time", "Score", "Date"] {
-                row.spawn((
-                    Text::new(label),
-                    header_font.clone(),
-                    TextColor(theme::TEXT_MUTED),
-                    Node {
-                        flex_basis: percent(25),
-                        padding: UiRect::all(theme::SP_SM),
-                        justify_content: JustifyContent::Center,
-                        ..default()
-                    },
-                ));
-            }
-        });
+            column_gap: theme::SP_MD,
+        }
+        Children [
+            @page_button("‹", PageAction::Prev)
+            --
+            @theme::text(info, 20., theme::TEXT_MUTED)
+            PageInfoText
+            --
+            @page_button("›", PageAction::Next)
+        ]
+    }
+}
 
-    // Data rows for this page
+fn page_button(label: &'static str, action: PageAction) -> impl Scene {
+    bsn! {
+        @theme::button()
+        action
+        Node {
+            width: px(40),
+            height: px(36),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(theme::RADIUS_SM),
+        }
+        BackgroundColor(theme::SURFACE)
+        Children [ @theme::text(label, 28., theme::TEXT) ]
+    }
+}
+
+/// Header row followed by the score rows for `page`.
+fn score_rows(scores: &ScoreHistory, page: usize) -> impl SceneList {
+    let header = ["N", "Time", "Score", "Date"].map(String::from);
+    let mut rows = vec![table_row(header, Color::NONE, 22., theme::TEXT_MUTED)];
+
     let start = page * SCORES_PER_PAGE;
     let page_scores = scores.0.iter().skip(start).take(SCORES_PER_PAGE);
 
@@ -493,37 +349,41 @@ fn build_score_rows(
             .get(..10)
             .unwrap_or(&score.played_at)
             .to_string();
+        let cells = [
+            format!("{}", score.n),
+            format!("{:.0}s", score.total_rounds as f32 * score.round_duration),
+            format!("{}%", score.f1_score_percent),
+            date_short,
+        ];
+        rows.push(table_row(cells, bg, 20., theme::TEXT));
+    }
 
-        table
-            .spawn((
+    rows
+}
+
+fn table_row(cells: [String; 4], bg: Color, font_size: f32, color: Color) -> impl Scene {
+    let cells: Vec<_> = cells
+        .into_iter()
+        .map(|cell| {
+            bsn! {
+                @theme::text(cell, font_size, color)
                 Node {
-                    flex_direction: FlexDirection::Row,
-                    align_items: AlignItems::Center,
-                    border_radius: BorderRadius::all(theme::RADIUS_SM),
-                    ..default()
-                },
-                BackgroundColor(bg),
-            ))
-            .with_children(|row| {
-                for text in [
-                    format!("{}", score.n),
-                    format!("{:.0}s", score.total_rounds as f32 * score.round_duration),
-                    format!("{}%", score.f1_score_percent),
-                    date_short.clone(),
-                ] {
-                    row.spawn((
-                        Text::new(text),
-                        row_font.clone(),
-                        TextColor(theme::TEXT),
-                        Node {
-                            flex_basis: percent(25),
-                            padding: UiRect::all(theme::SP_SM),
-                            justify_content: JustifyContent::Center,
-                            ..default()
-                        },
-                    ));
+                    flex_basis: percent(25),
+                    padding: UiRect::all(theme::SP_SM),
+                    justify_content: JustifyContent::Center,
                 }
-            });
+            }
+        })
+        .collect();
+
+    bsn! {
+        Node {
+            flex_direction: FlexDirection::Row,
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(theme::RADIUS_SM),
+        }
+        BackgroundColor(bg)
+        Children [ {cells} ]
     }
 }
 
@@ -559,7 +419,6 @@ fn rebuild_score_table(
     mut commands: Commands,
     page: Res<ScorePage>,
     scores: Res<ScoreHistory>,
-    asset_server: Res<AssetServer>,
     table_query: Query<(Entity, &Children), With<ScoreTableContainer>>,
     mut page_text: Query<&mut Text, With<PageInfoText>>,
 ) {
@@ -573,10 +432,9 @@ fn rebuild_score_table(
     }
 
     // Rebuild
-    let font = asset_server.load("embedded://fonts/FiraSans-Bold.ttf");
-    commands.entity(table_entity).with_children(|table| {
-        build_score_rows(table, &scores, page.0, font);
-    });
+    commands
+        .entity(table_entity)
+        .queue_spawn_related_scenes::<Children>(score_rows(&scores, page.0));
 
     // Update page info text
     let pages = total_pages(scores.0.len());

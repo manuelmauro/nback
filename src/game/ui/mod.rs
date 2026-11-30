@@ -24,116 +24,69 @@ impl Plugin for UiPlugin {
     }
 }
 
-pub fn game_ui(
-    mut commands: Commands,
-    settings: Res<GameSettings>,
-    asset_server: Res<AssetServer>,
-) {
-    let font = asset_server.load("embedded://fonts/FiraSans-Bold.ttf");
+pub fn game_ui(mut commands: Commands, settings: Res<GameSettings>) {
+    let n_back = format!("{}-Back", settings.n);
 
-    commands.spawn((
-        DespawnOnExit(AppState::Game),
+    commands.spawn_scene(bsn! {
+        DespawnOnExit::<AppState>(AppState::Game)
         Node {
             width: percent(100),
             height: percent(100),
             flex_direction: FlexDirection::Column,
             padding: UiRect::all(theme::SP_MD),
-            ..default()
-        },
-        children![
+        }
+        Children [
             // Top bar: N-Back + Round counter
-            (
-                Node {
-                    flex_direction: FlexDirection::Row,
-                    justify_content: JustifyContent::SpaceBetween,
-                    width: percent(100),
-                    ..default()
-                },
-                children![
-                    (
-                        Text::new(format!("{}-Back", settings.n)),
-                        TextFont {
-                            font: font.clone().into(),
-                            font_size: FontSize::Px(36.0),
-                            ..default()
-                        },
-                        TextColor(theme::TEXT_ACCENT),
-                    ),
-                    (
-                        Text::new(""),
-                        TextFont {
-                            font: font.clone().into(),
-                            font_size: FontSize::Px(36.0),
-                            ..default()
-                        },
-                        TextColor(theme::TEXT),
-                        CurrentRoundText,
-                    ),
-                ],
-            ),
+            Node {
+                flex_direction: FlexDirection::Row,
+                justify_content: JustifyContent::SpaceBetween,
+                width: percent(100),
+            }
+            Children [
+                @theme::text(n_back, 36., theme::TEXT_ACCENT)
+                --
+                @theme::text("", 36., theme::TEXT)
+                CurrentRoundText
+            ]
+            --
             // Timer progress bar
-            (
+            Node {
+                width: percent(100),
+                height: px(8),
+                margin: UiRect::vertical(theme::SP_SM),
+                border: UiRect::all(theme::STROKE_SM),
+                border_radius: BorderRadius::all(theme::RADIUS_FULL),
+            }
+            BackgroundColor(theme::TIMER_TRACK)
+            BorderColor::all(theme::BORDER)
+            Children [
                 Node {
-                    width: percent(100),
-                    height: px(8),
-                    margin: UiRect::vertical(theme::SP_SM),
-                    border: UiRect::all(theme::STROKE_SM),
+                    width: percent(0),
+                    height: percent(100),
                     border_radius: BorderRadius::all(theme::RADIUS_FULL),
-                    ..default()
-                },
-                BackgroundColor(theme::TIMER_TRACK),
-                BorderColor::all(theme::BORDER),
-                children![(
-                    Node {
-                        width: percent(0),
-                        height: percent(100),
-                        border_radius: BorderRadius::all(theme::RADIUS_FULL),
-                        ..default()
-                    },
-                    BackgroundColor(theme::TIMER_FILL),
-                    TimerBar,
-                )],
-            ),
+                }
+                BackgroundColor(theme::TIMER_FILL)
+                TimerBar
+            ]
+            --
             // Spacer
-            (Node {
-                flex_grow: 1.0,
-                ..default()
-            },),
+            Node { flex_grow: 1. }
+            --
             // Action buttons
-            (
-                Node {
-                    flex_direction: FlexDirection::Row,
-                    column_gap: theme::SP_SM,
-                    width: percent(100),
-                    ..default()
-                },
-                children![
-                    game_button(
-                        "Pos (A)",
-                        font.clone(),
-                        KeyCode::KeyA,
-                        ButtonAction::SamePosition
-                    ),
-                    game_button(
-                        "Col (S)",
-                        font.clone(),
-                        KeyCode::KeyS,
-                        ButtonAction::SameColor
-                    ),
-                    game_button(
-                        "Shp (D)",
-                        font.clone(),
-                        KeyCode::KeyD,
-                        ButtonAction::SameShape
-                    ),
-                    game_button(
-                        "Snd (F)",
-                        font.clone(),
-                        KeyCode::KeyF,
-                        ButtonAction::SameSound
-                    ),
-                ],
-            ),
-        ],
-    ));
+            Node {
+                flex_direction: FlexDirection::Row,
+                column_gap: theme::SP_SM,
+                width: percent(100),
+            }
+            Children [
+                @game_button("Pos (A)", KeyCode::KeyA, ButtonAction::SamePosition)
+                --
+                @game_button("Col (S)", KeyCode::KeyS, ButtonAction::SameColor)
+                --
+                @game_button("Shp (D)", KeyCode::KeyD, ButtonAction::SameShape)
+                --
+                @game_button("Snd (F)", KeyCode::KeyF, ButtonAction::SameSound)
+            ]
+        ]
+    });
 }

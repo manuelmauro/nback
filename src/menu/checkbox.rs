@@ -2,14 +2,15 @@ use bevy::{prelude::*, ui::Pressed, ui_widgets::Button};
 
 use crate::{game::settings::GameSettings, theme};
 
-#[derive(Component, Default)]
+#[derive(Component, Clone, Default)]
 pub struct Checkbox {
     pub checked: bool,
 }
 
 /// Which settings field this checkbox controls.
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 pub enum CheckboxAction {
+    #[default]
     Position,
     Color,
     Shape,
@@ -17,7 +18,7 @@ pub enum CheckboxAction {
 }
 
 /// Marker for the inner check indicator node.
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 pub struct CheckMark;
 
 type CheckboxQuery<'w> = (

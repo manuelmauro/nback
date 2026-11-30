@@ -8,50 +8,39 @@ use crate::{
     theme,
 };
 
-#[derive(Component)]
+#[derive(Component, Clone)]
 pub struct Shortcut(pub KeyCode);
 
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 pub enum ButtonAction {
+    #[default]
     SamePosition,
     SameColor,
     SameShape,
     SameSound,
 }
 
-/// Returns the answer button bundle used in the in-game action row.
-pub fn game_button(
-    label: &str,
-    font: Handle<Font>,
-    shortcut: KeyCode,
-    action: ButtonAction,
-) -> impl Bundle + use<'_> {
-    (
-        theme::button(),
+/// Answer button used in the in-game action row.
+pub fn game_button(label: &str, shortcut: KeyCode, action: ButtonAction) -> impl Scene {
+    let label = label.to_string();
+    let shortcut = Shortcut(shortcut);
+    bsn! {
+        @theme::button()
         Node {
-            flex_grow: 1.0,
+            flex_grow: 1.,
             height: px(56),
             border: UiRect::all(theme::STROKE_SM),
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
             border_radius: BorderRadius::all(theme::RADIUS_MD),
-            ..default()
-        },
-        BackgroundColor(theme::BUTTON_GAME.idle_bg),
-        BorderColor::all(theme::BUTTON_GAME.idle_border),
-        theme::BUTTON_GAME,
-        Shortcut(shortcut),
-        action,
-        children![(
-            Text::new(label),
-            TextFont {
-                font: font.into(),
-                font_size: FontSize::Px(18.0),
-                ..default()
-            },
-            TextColor(theme::TEXT),
-        )],
-    )
+        }
+        BackgroundColor({ theme::BUTTON_GAME.idle_bg })
+        BorderColor::all({ theme::BUTTON_GAME.idle_border })
+        theme::BUTTON_GAME
+        shortcut
+        action
+        Children [ @theme::text(label, 18., theme::TEXT) ]
+    }
 }
 
 pub struct GameButtonPlugin;

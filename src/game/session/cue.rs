@@ -6,7 +6,7 @@ use rand::{
     distr::{Distribution, StandardUniform},
 };
 
-#[derive(Component, Deref, DerefMut)]
+#[derive(Component, Clone, Deref, DerefMut)]
 pub struct CueTimer(pub Timer);
 
 impl CueTimer {
@@ -25,6 +25,7 @@ impl Default for CueTimer {
 ///
 /// `CueChain` is generic over the cue type — the n-back algorithm doesn't
 /// know about positions, colors, or sounds.
+#[derive(Clone)]
 pub struct CueChain<T> {
     short_memory: VecDeque<T>,
 }

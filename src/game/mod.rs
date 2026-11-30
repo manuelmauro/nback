@@ -39,9 +39,8 @@ fn setup_game(
 ) {
     let edge = (config::TILE_SIZE * 3.0) + (config::TILE_SPACING * 4.0);
     let bounds = Vec2::new(edge, edge);
-    let marker = DespawnOnExit(AppState::Game);
     // Walls: left, right, bottom, top
-    for (x, y, w, h) in [
+    let walls: Vec<_> = [
         (
             -bounds.x / 2.0,
             0.0,
@@ -66,17 +65,11 @@ fn setup_game(
             bounds.x + config::WALL_THICKNESS,
             config::WALL_THICKNESS,
         ),
-    ] {
-        commands.spawn((
-            Sprite {
-                color: config::WALL_COLOR,
-                custom_size: Some(Vec2::new(w, h)),
-                ..default()
-            },
-            Transform::from_xyz(x, y, 0.0),
-            marker.clone(),
-        ));
-    }
+    ]
+    .into_iter()
+    .map(|(x, y, w, h)| wall(x, y, w, h))
+    .collect();
+
     // Pre-build mesh handles for every shape variant.
     let tile_meshes = TileMeshes::new(&mut meshes);
     // Create engine and generate the first cue up-front so the player
@@ -96,38 +89,56 @@ fn setup_game(
     let mesh_handle = tile_meshes.get(&tile_shape);
     let mat_handle = materials.add(ColorMaterial::from_color(Color::from(&tile_color)));
     commands.insert_resource(tile_meshes);
-    // Spawn tile with the first cue already applied (mesh-based rendering).
-    // Change-detection will fire on the first frame, playing the sound
-    // and triggering the pop animation.
-    commands.spawn((
-        Name::new("tile"),
-        Tile,
-        Mesh2d(mesh_handle),
-        MeshMaterial2d(mat_handle),
-        Transform::from_translation((&tile_pos).into()),
-        tile_pos,
-        tile_color,
-        tile_shape,
-        tile_sound,
-        marker.clone(),
-    ));
-    // Spawn session. The engine already consumed the first cue, and
-    // current starts at 1 (round 0 is the cue we just displayed).
-    // The timer starts fresh — the player gets the full duration.
-    commands.spawn((
-        Name::new("session"),
-        Session,
-        engine,
-        CueTimer::with_duration(settings.round_time),
-        Round {
-            current: 1,
-            total: settings.rounds,
-        },
-        Score::default(),
-        Answer::default(),
-        marker,
-    ));
+
+    let tile_transform = Transform::from_translation((&tile_pos).into());
+    let cue_timer = CueTimer::with_duration(settings.round_time);
+    let round = Round {
+        current: 1,
+        total: settings.rounds,
+    };
+
+    commands.spawn_scene_list(bsn_list! {
+        {walls}
+        --
+        // Tile with the first cue already applied (mesh-based rendering).
+        // Change-detection will fire on the first frame, playing the sound
+        // and triggering the pop animation.
+        #tile
+        Tile
+        Mesh2d(mesh_handle)
+        MeshMaterial2d::<ColorMaterial>(mat_handle)
+        tile_transform
+        tile_pos
+        tile_color
+        tile_shape
+        tile_sound
+        DespawnOnExit::<AppState>(AppState::Game)
+        --
+        // Session. The engine already consumed the first cue, and current
+        // starts at 1 (round 0 is the cue we just displayed). The timer
+        // starts fresh — the player gets the full duration.
+        #session
+        Session
+        engine
+        cue_timer
+        round
+        Score
+        Answer
+        DespawnOnExit::<AppState>(AppState::Game)
+    });
 }
+
+fn wall(x: f32, y: f32, width: f32, height: f32) -> impl Scene {
+    bsn! {
+        Sprite {
+            color: config::WALL_COLOR,
+            custom_size: { Some(Vec2::new(width, height)) },
+        }
+        Transform::from_xyz(x, y, 0.)
+        DespawnOnExit::<AppState>(AppState::Game)
+    }
+}
+
 /// Toggle between Playing and Paused on Escape.
 fn toggle_pause(
     input: Res<ButtonInput<KeyCode>>,
@@ -141,30 +152,31 @@ fn toggle_pause(
         });
     }
 }
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 struct PauseOverlay;
-#[derive(Component)]
+
+#[derive(Component, Clone, Default)]
 enum PauseAction {
+    #[default]
     Resume,
     Quit,
 }
-fn spawn_pause_overlay(mut commands: Commands, asset_server: Res<AssetServer>) {
-    let font = asset_server.load("embedded://fonts/FiraSans-Bold.ttf");
-    commands.spawn((
-        PauseOverlay,
-        DespawnOnExit(AppState::Game),
+
+fn spawn_pause_overlay(mut commands: Commands) {
+    commands.spawn_scene(bsn! {
+        PauseOverlay
+        DespawnOnExit::<AppState>(AppState::Game)
         Node {
             width: percent(100),
             height: percent(100),
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
             position_type: PositionType::Absolute,
-            ..default()
-        },
-        BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.6)),
-        GlobalZIndex(10),
-        // Card
-        children![(
+        }
+        BackgroundColor(Color::srgba(0., 0., 0., 0.6))
+        GlobalZIndex(10)
+        Children [
+            // Card
             Node {
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::Center,
@@ -173,48 +185,39 @@ fn spawn_pause_overlay(mut commands: Commands, asset_server: Res<AssetServer>) {
                 min_width: px(300),
                 border: UiRect::all(theme::STROKE_MD),
                 border_radius: BorderRadius::all(theme::RADIUS_LG),
-                ..default()
-            },
-            BackgroundColor(theme::SURFACE),
-            BorderColor::all(theme::BORDER),
-            children![
-                (
-                    Text::new("PAUSED"),
-                    TextFont {
-                        font: font.clone().into(),
-                        font_size: FontSize::Px(64.0),
-                        ..default()
-                    },
-                    TextColor(theme::TEXT_ACCENT),
-                ),
-                pause_btn(
+            }
+            BackgroundColor(theme::SURFACE)
+            BorderColor::all(theme::BORDER)
+            Children [
+                @theme::text("PAUSED", 64., theme::TEXT_ACCENT)
+                --
+                @pause_btn(
                     "Resume",
                     PauseAction::Resume,
                     theme::BUTTON_PRIMARY,
-                    theme::TEXT_ON_ACCENT,
-                    font.clone()
-                ),
-                pause_btn(
+                    theme::TEXT_ON_ACCENT
+                )
+                --
+                @pause_btn(
                     "Quit to Menu",
                     PauseAction::Quit,
                     theme::BUTTON_SECONDARY,
-                    theme::TEXT,
-                    font
-                ),
-            ],
-        )],
-    ));
+                    theme::TEXT
+                )
+            ]
+        ]
+    });
 }
+
 fn pause_btn(
-    label: &str,
+    label: &'static str,
     action: PauseAction,
     palette: theme::ButtonPalette,
     text: Color,
-    font: Handle<Font>,
-) -> impl Bundle + use<'_> {
-    (
-        theme::button(),
-        action,
+) -> impl Scene {
+    bsn! {
+        @theme::button()
+        action
         Node {
             width: percent(100),
             height: px(52),
@@ -222,22 +225,14 @@ fn pause_btn(
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
             border_radius: BorderRadius::all(theme::RADIUS_MD),
-            ..default()
-        },
-        BackgroundColor(palette.idle_bg),
-        BorderColor::all(palette.idle_border),
-        palette,
-        children![(
-            Text::new(label),
-            TextFont {
-                font: font.into(),
-                font_size: FontSize::Px(26.0),
-                ..default()
-            },
-            TextColor(text),
-        )],
-    )
+        }
+        BackgroundColor({ palette.idle_bg })
+        BorderColor::all({ palette.idle_border })
+        palette
+        Children [ @theme::text(label, 26., text) ]
+    }
 }
+
 fn pause_button_system(
     mut next_phase: ResMut<NextState<phase::GamePhase>>,
     mut next_app: ResMut<NextState<AppState>>,

@@ -43,7 +43,7 @@ impl Default for TilePopAnimation {
 }
 
 /// Marker component for the game tile. Required components are auto-inserted.
-#[derive(Component, Default)]
+#[derive(Component, Clone, Default)]
 #[require(TilePopAnimation, TilePosition, TileColor, TileShape, TileSound)]
 pub struct Tile;
 

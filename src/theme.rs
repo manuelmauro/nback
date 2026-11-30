@@ -1,8 +1,13 @@
 //! Design tokens and interaction palettes shared across the UI.
 
-use bevy::{picking::hover::Hovered, prelude::*, ui::Pressed, ui_widgets::Button};
+use bevy::{
+    picking::hover::Hovered, prelude::*, text::FontSourceTemplate, ui::Pressed, ui_widgets::Button,
+};
 
 use crate::palette;
+
+/// The font used throughout the UI.
+pub const FONT: &str = "embedded://fonts/FiraSans-Bold.ttf";
 
 const NEON_RED: Color = Color::srgba(1.0, 98.0 / 255.0, 81.0 / 255.0, 1.0);
 const NEON_RED_DIM: Color = Color::srgba(172.0 / 255.0, 64.0 / 255.0, 63.0 / 255.0, 1.0);
@@ -125,10 +130,23 @@ impl ButtonPalette {
     }
 }
 
-/// Components that turn a UI node into an interactive button: the headless
-/// widget (which inserts/removes [`Pressed`]) plus hover tracking.
-pub fn button() -> impl Bundle {
-    (Button, Hovered::default())
+/// Turns a UI node into an interactive button: the headless widget (which
+/// inserts/removes [`Pressed`]) plus hover tracking.
+pub fn button() -> impl Scene {
+    bsn! { Button Hovered }
+}
+
+/// A text node in the UI font.
+pub fn text(content: impl Into<String>, size: f32, color: Color) -> impl Scene {
+    let content: String = content.into();
+    bsn! {
+        Text(content)
+        TextFont {
+            font: FontSourceTemplate::Handle(FONT),
+            font_size: FontSize::Px(size),
+        }
+        TextColor(color)
+    }
 }
 
 /// Registers the system that keeps [`ButtonPalette`] buttons colored

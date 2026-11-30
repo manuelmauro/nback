@@ -9,24 +9,18 @@ impl Plugin for SplashPlugin {
     }
 }
 
-fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
-    let icon = asset_server.load("embedded://icon.png");
-
-    commands.spawn((
-        DespawnOnExit(AppState::AssetLoading),
+fn setup(mut commands: Commands) {
+    commands.spawn_scene(bsn! {
+        DespawnOnExit::<AppState>(AppState::AssetLoading)
         Node {
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
             width: percent(100),
             height: percent(100),
-            ..default()
-        },
-        children![(
-            ImageNode::new(icon),
-            Node {
-                width: px(200),
-                ..default()
-            },
-        )],
-    ));
+        }
+        Children [
+            ImageNode { image: "embedded://icon.png" }
+            Node { width: px(200) }
+        ]
+    });
 }
