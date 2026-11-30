@@ -10,7 +10,9 @@ default = []
 debug = ["bevy_egui"]
 
 [dependencies]
-bevy = { version = "0.20.1" }
+# Bevy's built-in audio is disabled: sound goes through bevy_kira_audio, and
+# both pull in different `cpal` versions whose wasm-bindgen exports collide.
+bevy = { version = "0.20.1", default-features = false, features = ["2d", "ui"] }
 bevy_asset_loader = "0.28.1"
 bevy_egui = { version = "0.43.1", optional = true, default-features = false, features = [
     "open_url",
