@@ -5,6 +5,8 @@ default:
 # Setup development environment
 setup:
     rustup component add rustfmt clippy
+    rustup target add wasm32-unknown-unknown
+    cargo install wasm-bindgen-cli --locked --version "$(cargo metadata --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')"
     cargo fetch
     lefthook install
 
@@ -59,6 +61,19 @@ dev:
 # Run the game with the release profile
 release:
     cargo run --release
+
+# Build the browser version into target/web and zip it for itch.io
+web:
+    cargo build --release --target wasm32-unknown-unknown
+    rm -rf target/web target/nback-web.zip
+    wasm-bindgen --target web --no-typescript --out-dir target/web --out-name bevy_game target/wasm32-unknown-unknown/release/nback.wasm
+    cp wasm/index.html wasm/restart-audio-context.js target/web/
+    cd target/web && zip -qr ../nback-web.zip .
+    @ls -lh target/nback-web.zip
+
+# Build the browser version and serve it on http://localhost:8000
+web-serve: web
+    python3 -m http.server 8000 -d target/web
 
 # Run all CI checks (fmt, clippy, test, build)
 ci: fmt clippy test build
