@@ -8,7 +8,11 @@ use self::{
     ui::{UiPlugin, button::GameButtonPlugin},
 };
 use crate::{config, state::AppState, theme};
-use bevy::{prelude::*, ui_widgets::Activate};
+use bevy::{
+    input_focus::{AutoFocus, tab_navigation::TabGroup},
+    prelude::*,
+    ui_widgets::Activate,
+};
 pub mod phase;
 pub mod score;
 pub mod session;
@@ -147,11 +151,51 @@ fn toggle_pause(
         });
     }
 }
-#[derive(Component, Clone, Default)]
+#[derive(Clone, Default)]
 enum PauseAction {
     #[default]
     Resume,
     Quit,
+}
+
+/// Button on the pause card.
+#[derive(SceneComponent, Clone, Default)]
+#[scene(PauseButtonProps)]
+struct PauseButton {
+    action: PauseAction,
+}
+
+#[derive(Default)]
+struct PauseButtonProps {
+    label: String,
+    primary: bool,
+}
+
+impl PauseButton {
+    fn scene(props: PauseButtonProps) -> impl Scene {
+        let (palette, text) = if props.primary {
+            (theme::BUTTON_PRIMARY, theme::TEXT_ON_ACCENT)
+        } else {
+            (theme::BUTTON_SECONDARY, theme::TEXT)
+        };
+        let label = props.label;
+        bsn! {
+            @theme::button()
+            on(on_pause_button)
+            Node {
+                width: percent(100),
+                height: px(52),
+                border: UiRect::all(theme::STROKE_SM),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                border_radius: BorderRadius::all(theme::RADIUS_MD),
+            }
+            BackgroundColor({ palette.idle_bg })
+            BorderColor::all({ palette.idle_border })
+            palette
+            Children [ @theme::text(label, 26., text) ]
+        }
+    }
 }
 
 fn spawn_pause_overlay(mut commands: Commands) {
@@ -167,7 +211,8 @@ fn spawn_pause_overlay(mut commands: Commands) {
         BackgroundColor(Color::srgba(0., 0., 0., 0.6))
         GlobalZIndex(10)
         Children [
-            // Card
+            // Card; keyboard focus stays inside it while paused.
+            TabGroup { modal: true }
             Node {
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::Center,
@@ -182,59 +227,32 @@ fn spawn_pause_overlay(mut commands: Commands) {
             Children [
                 @theme::text("PAUSED", 64., theme::TEXT_ACCENT)
                 --
-                @pause_btn(
-                    "Resume",
-                    PauseAction::Resume,
-                    theme::BUTTON_PRIMARY,
-                    theme::TEXT_ON_ACCENT
-                )
+                @PauseButton {
+                    @label: "Resume",
+                    @primary: true,
+                    action: PauseAction::Resume,
+                }
+                AutoFocus
                 --
-                @pause_btn(
-                    "Quit to Menu",
-                    PauseAction::Quit,
-                    theme::BUTTON_SECONDARY,
-                    theme::TEXT
-                )
+                @PauseButton {
+                    @label: "Quit to Menu",
+                    action: PauseAction::Quit,
+                }
             ]
         ]
     });
 }
 
-fn pause_btn(
-    label: &'static str,
-    action: PauseAction,
-    palette: theme::ButtonPalette,
-    text: Color,
-) -> impl Scene {
-    bsn! {
-        @theme::button()
-        action
-        on(on_pause_button)
-        Node {
-            width: percent(100),
-            height: px(52),
-            border: UiRect::all(theme::STROKE_SM),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-            border_radius: BorderRadius::all(theme::RADIUS_MD),
-        }
-        BackgroundColor({ palette.idle_bg })
-        BorderColor::all({ palette.idle_border })
-        palette
-        Children [ @theme::text(label, 26., text) ]
-    }
-}
-
 fn on_pause_button(
     activate: On<Activate>,
-    actions: Query<&PauseAction>,
+    buttons: Query<&PauseButton>,
     mut next_phase: ResMut<NextState<phase::GamePhase>>,
     mut next_app: ResMut<NextState<AppState>>,
 ) {
-    let Ok(action) = actions.get(activate.entity) else {
+    let Ok(button) = buttons.get(activate.entity) else {
         return;
     };
-    match action {
+    match button.action {
         PauseAction::Resume => next_phase.set(phase::GamePhase::Playing),
         PauseAction::Quit => next_app.set(AppState::Menu),
     }

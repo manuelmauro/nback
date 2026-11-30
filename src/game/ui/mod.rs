@@ -1,9 +1,9 @@
-use bevy::prelude::*;
+use bevy::{input_focus::tab_navigation::TabGroup, prelude::*};
 
 use crate::{state::AppState, theme};
 
 use self::{
-    button::{ButtonAction, game_button},
+    button::{AnswerButton, ButtonAction},
     text::{CurrentRoundText, TimerBar, round_system, timer_bar_system},
 };
 
@@ -29,6 +29,7 @@ pub fn game_ui(mut commands: Commands, settings: Res<GameSettings>) {
 
     commands.spawn_scene(bsn! {
         DespawnOnExit::<AppState>(AppState::Game)
+        TabGroup
         Node {
             width: percent(100),
             height: percent(100),
@@ -79,13 +80,29 @@ pub fn game_ui(mut commands: Commands, settings: Res<GameSettings>) {
                 width: percent(100),
             }
             Children [
-                @game_button("Pos (A)", KeyCode::KeyA, ButtonAction::SamePosition)
+                @AnswerButton {
+                    @label: "Pos (A)",
+                    action: ButtonAction::SamePosition,
+                    shortcut: { Some(KeyCode::KeyA) },
+                }
                 --
-                @game_button("Col (S)", KeyCode::KeyS, ButtonAction::SameColor)
+                @AnswerButton {
+                    @label: "Col (S)",
+                    action: ButtonAction::SameColor,
+                    shortcut: { Some(KeyCode::KeyS) },
+                }
                 --
-                @game_button("Shp (D)", KeyCode::KeyD, ButtonAction::SameShape)
+                @AnswerButton {
+                    @label: "Shp (D)",
+                    action: ButtonAction::SameShape,
+                    shortcut: { Some(KeyCode::KeyD) },
+                }
                 --
-                @game_button("Snd (F)", KeyCode::KeyF, ButtonAction::SameSound)
+                @AnswerButton {
+                    @label: "Snd (F)",
+                    action: ButtonAction::SameSound,
+                    shortcut: { Some(KeyCode::KeyF) },
+                }
             ]
         ]
     });

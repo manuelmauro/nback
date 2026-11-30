@@ -1,13 +1,13 @@
 use bevy::{
     prelude::*,
     ui::Checked,
-    ui_widgets::{Checkbox, ValueChange},
+    ui_widgets::{ActivateOnPress, Checkbox, ValueChange},
 };
 
 use crate::{game::settings::GameSettings, theme};
 
-/// Which settings field this checkbox controls.
-#[derive(Component, Clone, Default)]
+/// Which settings field a [`CueCheckbox`] controls.
+#[derive(Clone, Default)]
 pub enum CheckboxAction {
     #[default]
     Position,
@@ -20,19 +20,66 @@ pub enum CheckboxAction {
 #[derive(Component, Clone, Default)]
 pub struct CheckMark;
 
+/// Checkbox toggling one cue type in the game settings.
+#[derive(SceneComponent, Clone, Default)]
+#[scene(CueCheckboxProps)]
+pub struct CueCheckbox {
+    pub cue: CheckboxAction,
+}
+
+#[derive(Default)]
+pub struct CueCheckboxProps {
+    pub checked: bool,
+}
+
+impl CueCheckbox {
+    fn scene(props: CueCheckboxProps) -> impl Scene {
+        let (bg, mark_color) = checkbox_colors(props.checked);
+        let checked = props.checked.then_some(bsn! { Checked });
+        bsn! {
+            @theme::interactive()
+            Checkbox
+            ActivateOnPress
+            @{checked}
+            on(on_checkbox_change)
+            on(on_checked_insert)
+            on(on_checked_remove)
+            Node {
+                width: px(36),
+                height: px(36),
+                border: UiRect::all(px(2)),
+                border_radius: BorderRadius::all(theme::RADIUS_SM),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+            }
+            BorderColor::all(theme::BORDER)
+            BackgroundColor(bg)
+            Children [
+                Node {
+                    width: px(16),
+                    height: px(16),
+                    border_radius: BorderRadius::all(theme::RADIUS_SM),
+                }
+                BackgroundColor(mark_color)
+                CheckMark
+            ]
+        }
+    }
+}
+
 /// Writes a toggled checkbox back to the game settings and updates its
 /// [`Checked`] state.
-pub fn on_checkbox_change(
+fn on_checkbox_change(
     change: On<ValueChange<bool>>,
-    actions: Query<&CheckboxAction, With<Checkbox>>,
+    checkboxes: Query<&CueCheckbox>,
     mut settings: ResMut<GameSettings>,
     mut commands: Commands,
 ) {
-    let Ok(action) = actions.get(change.source) else {
+    let Ok(checkbox) = checkboxes.get(change.source) else {
         return;
     };
     let checked = change.value;
-    match action {
+    match checkbox.cue {
         CheckboxAction::Position => settings.position = checked,
         CheckboxAction::Color => settings.color = checked,
         CheckboxAction::Shape => settings.shape = checked,
@@ -45,16 +92,16 @@ pub fn on_checkbox_change(
     }
 }
 
-pub fn on_checked_insert(insert: On<Insert<Checked>>, mut colors: CheckboxColors) {
+fn on_checked_insert(insert: On<Insert<Checked>>, mut colors: CheckboxColors) {
     colors.apply(insert.entity, true);
 }
 
-pub fn on_checked_remove(remove: On<Remove<Checked>>, mut colors: CheckboxColors) {
+fn on_checked_remove(remove: On<Remove<Checked>>, mut colors: CheckboxColors) {
     colors.apply(remove.entity, false);
 }
 
 /// Background and check-mark colors for a checkbox in either state.
-pub fn checkbox_colors(checked: bool) -> (Color, Color) {
+fn checkbox_colors(checked: bool) -> (Color, Color) {
     if checked {
         (theme::ACCENT, theme::BG)
     } else {
@@ -63,7 +110,7 @@ pub fn checkbox_colors(checked: bool) -> (Color, Color) {
 }
 
 #[derive(bevy::ecs::system::SystemParam)]
-pub struct CheckboxColors<'w, 's> {
+struct CheckboxColors<'w, 's> {
     boxes: Query<'w, 's, (&'static mut BackgroundColor, &'static Children), With<Checkbox>>,
     marks: Query<'w, 's, &'static mut BackgroundColor, (With<CheckMark>, Without<Checkbox>)>,
 }

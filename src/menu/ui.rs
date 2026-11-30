@@ -1,7 +1,7 @@
 use bevy::{
+    input_focus::{AutoFocus, tab_navigation::TabGroup},
     prelude::*,
-    ui::Checked,
-    ui_widgets::{Activate, ActivateOnPress, Checkbox},
+    ui_widgets::Activate,
 };
 
 use crate::{
@@ -11,11 +11,8 @@ use crate::{
 };
 
 use super::{
-    button::{MenuButtonAction, on_menu_button},
-    checkbox::{
-        CheckMark, CheckboxAction, checkbox_colors, on_checkbox_change, on_checked_insert,
-        on_checked_remove,
-    },
+    button::{MenuButton, MenuButtonAction, MenuButtonVariant},
+    checkbox::{CheckboxAction, CueCheckbox},
     text::NBackText,
 };
 
@@ -44,7 +41,7 @@ pub struct ScorePage(pub usize);
 #[derive(Component, Clone, Default)]
 struct ScoreTableContainer;
 
-#[derive(Component, Clone, Default)]
+#[derive(Clone, Default)]
 enum PageAction {
     #[default]
     Prev,
@@ -66,6 +63,7 @@ pub fn menu_ui(
 
     commands.spawn_scene(bsn! {
         DespawnOnExit::<AppState>(AppState::Menu)
+        TabGroup
         Node {
             width: percent(100),
             height: percent(100),
@@ -89,16 +87,18 @@ pub fn menu_ui(
             @card(cue_grid(&settings))
             --
             // Primary menu actions
-            @wide_button("PLAY", MenuButtonAction::Play, 64., 32., theme::ACCENT, theme::BG)
+            @MenuButton {
+                @label: "PLAY",
+                @variant: MenuButtonVariant::Primary,
+                action: MenuButtonAction::Play,
+            }
+            AutoFocus
             --
-            @wide_button(
-                "Quit",
-                MenuButtonAction::Quit,
-                48.,
-                24.,
-                theme::SURFACE_ALT,
-                theme::TEXT_MUTED
-            )
+            @MenuButton {
+                @label: "Quit",
+                @variant: MenuButtonVariant::Secondary,
+                action: MenuButtonAction::Quit,
+            }
             --
             @score_section(&scores)
         ]
@@ -130,7 +130,7 @@ fn n_selector_row(n: usize) -> impl Scene {
             column_gap: theme::SP_LG,
         }
         Children [
-            @round_button("-", MenuButtonAction::DecreaseN)
+            @MenuButton { @label: "-", action: MenuButtonAction::DecreaseN }
             --
             Node {
                 min_width: px(120),
@@ -141,29 +141,8 @@ fn n_selector_row(n: usize) -> impl Scene {
                 NBackText
             ]
             --
-            @round_button("+", MenuButtonAction::IncreaseN)
+            @MenuButton { @label: "+", action: MenuButtonAction::IncreaseN }
         ]
-    }
-}
-
-fn round_button(label: &'static str, action: MenuButtonAction) -> impl Scene {
-    let palette = theme::menu_palette(theme::SURFACE);
-    bsn! {
-        @theme::button()
-        action
-        palette
-        on(on_menu_button)
-        Node {
-            width: px(52),
-            height: px(52),
-            border: UiRect::all(px(2)),
-            border_radius: BorderRadius::all(theme::RADIUS_FULL),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-        }
-        BackgroundColor(theme::SURFACE)
-        BorderColor::all(theme::BORDER)
-        Children [ @theme::text(label, 36., theme::TEXT) ]
     }
 }
 
@@ -182,55 +161,21 @@ fn cue_grid(settings: &GameSettings) -> impl Scene {
             column_gap: theme::SP_LG,
         }
         Children [
-            @checkbox(position, CheckboxAction::Position)
+            @CueCheckbox { @checked: position, cue: CheckboxAction::Position }
             --
             @cue_label("Position")
             --
-            @checkbox(color, CheckboxAction::Color)
+            @CueCheckbox { @checked: color, cue: CheckboxAction::Color }
             --
             @cue_label("Color")
             --
-            @checkbox(shape, CheckboxAction::Shape)
+            @CueCheckbox { @checked: shape, cue: CheckboxAction::Shape }
             --
             @cue_label("Shape")
             --
-            @checkbox(sound, CheckboxAction::Sound)
+            @CueCheckbox { @checked: sound, cue: CheckboxAction::Sound }
             --
             @cue_label("Sound")
-        ]
-    }
-}
-
-fn checkbox(checked: bool, action: CheckboxAction) -> impl Scene {
-    let (bg, mark_color) = checkbox_colors(checked);
-    let checked = checked.then_some(bsn! { Checked });
-
-    bsn! {
-        Checkbox
-        ActivateOnPress
-        @{checked}
-        action
-        on(on_checkbox_change)
-        on(on_checked_insert)
-        on(on_checked_remove)
-        Node {
-            width: px(36),
-            height: px(36),
-            border: UiRect::all(px(2)),
-            border_radius: BorderRadius::all(theme::RADIUS_SM),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-        }
-        BorderColor::all(theme::BORDER)
-        BackgroundColor(bg)
-        Children [
-            Node {
-                width: px(16),
-                height: px(16),
-                border_radius: BorderRadius::all(theme::RADIUS_SM),
-            }
-            BackgroundColor(mark_color)
-            CheckMark
         ]
     }
 }
@@ -239,33 +184,6 @@ fn cue_label(label: &'static str) -> impl Scene {
     bsn! {
         @theme::text(label, 28., theme::TEXT)
         Node { align_self: AlignSelf::Center }
-    }
-}
-
-/// Full-width primary menu action (Play / Quit).
-fn wide_button(
-    label: &'static str,
-    action: MenuButtonAction,
-    height: f32,
-    font_size: f32,
-    bg: Color,
-    text: Color,
-) -> impl Scene {
-    let palette = theme::menu_palette(bg);
-    bsn! {
-        @theme::button()
-        action
-        palette
-        on(on_menu_button)
-        Node {
-            width: px(360),
-            height: px(height),
-            border_radius: BorderRadius::all(theme::RADIUS_MD),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-        }
-        BackgroundColor(bg)
-        Children [ @theme::text(label, font_size, text) ]
     }
 }
 
@@ -309,30 +227,44 @@ fn pagination(total_pages: usize) -> impl Scene {
             column_gap: theme::SP_MD,
         }
         Children [
-            @page_button("‹", PageAction::Prev)
+            @PageButton { @label: "‹", action: PageAction::Prev }
             --
             @theme::text(info, 20., theme::TEXT_MUTED)
             PageInfoText
             --
-            @page_button("›", PageAction::Next)
+            @PageButton { @label: "›", action: PageAction::Next }
         ]
     }
 }
 
-fn page_button(label: &'static str, action: PageAction) -> impl Scene {
-    bsn! {
-        @theme::button()
-        action
-        on(on_page_button)
-        Node {
-            width: px(40),
-            height: px(36),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-            border_radius: BorderRadius::all(theme::RADIUS_SM),
+/// Previous/next button of the score table pagination.
+#[derive(SceneComponent, Clone, Default)]
+#[scene(PageButtonProps)]
+struct PageButton {
+    action: PageAction,
+}
+
+#[derive(Default)]
+struct PageButtonProps {
+    label: String,
+}
+
+impl PageButton {
+    fn scene(props: PageButtonProps) -> impl Scene {
+        let label = props.label;
+        bsn! {
+            @theme::button()
+            on(on_page_button)
+            Node {
+                width: px(40),
+                height: px(36),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                border_radius: BorderRadius::all(theme::RADIUS_SM),
+            }
+            BackgroundColor(theme::SURFACE)
+            Children [ @theme::text(label, 28., theme::TEXT) ]
         }
-        BackgroundColor(theme::SURFACE)
-        Children [ @theme::text(label, 28., theme::TEXT) ]
     }
 }
 
@@ -404,15 +336,15 @@ fn total_pages(count: usize) -> usize {
 /// Move to the previous/next score page.
 fn on_page_button(
     activate: On<Activate>,
-    actions: Query<&PageAction>,
+    buttons: Query<&PageButton>,
     scores: Res<ScoreHistory>,
     mut page: ResMut<ScorePage>,
 ) {
-    let Ok(action) = actions.get(activate.entity) else {
+    let Ok(button) = buttons.get(activate.entity) else {
         return;
     };
     let max_page = total_pages(scores.0.len()).saturating_sub(1);
-    match action {
+    match button.action {
         PageAction::Prev => page.0 = page.0.saturating_sub(1),
         PageAction::Next => page.0 = (page.0 + 1).min(max_page),
     }

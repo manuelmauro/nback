@@ -1,11 +1,19 @@
 //! Design tokens and interaction palettes shared across the UI.
 
 use bevy::{
-    picking::hover::Hovered,
+    input_focus::{
+        InputFocus, InputFocusVisible,
+        tab_navigation::{TabIndex, TabNavigationPlugin},
+    },
+    picking::{
+        cursor::{CursorIconPlugin, EntityCursor},
+        hover::Hovered,
+    },
     prelude::*,
     text::FontSourceTemplate,
     ui::Pressed,
     ui_widgets::{ActivateOnPress, Button},
+    window::SystemCursorIcon,
 };
 
 use crate::palette;
@@ -34,6 +42,8 @@ pub const TEXT_ON_ACCENT: Color = BG;
 pub const ACCENT: Color = NEON_YELLOW;
 pub const ACCENT_HOVER: Color = NEON_RED;
 pub const ACCENT_PRESS: Color = NEON_CYAN;
+
+pub const FOCUS_RING: Color = NEON_CYAN;
 
 pub const GAME_BTN: Color = SURFACE_ALT;
 pub const GAME_BTN_HOVER: Color = NEON_RED_DIM;
@@ -140,12 +150,27 @@ impl ButtonPalette {
     }
 }
 
+/// Pointer cursor, keyboard focusability and focus ring shared by all
+/// interactive widgets.
+pub fn interactive() -> impl Scene {
+    bsn! {
+        EntityCursor::System(SystemCursorIcon::Pointer)
+        TabIndex(0)
+        FocusIndicator
+    }
+}
+
 /// Turns a UI node into an interactive button: the headless widget (which
 /// inserts/removes [`Pressed`] and triggers `Activate`) plus hover tracking.
 /// Buttons activate on press-down, so attach actions with
 /// `on(|activate: On<Activate>, ...| ...)`.
 pub fn button() -> impl Scene {
-    bsn! { Button ActivateOnPress Hovered }
+    bsn! {
+        @interactive()
+        Button
+        ActivateOnPress
+        Hovered
+    }
 }
 
 /// A text node in the UI font.
@@ -167,7 +192,39 @@ pub struct ThemePlugin;
 
 impl Plugin for ThemePlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, update_button_palettes);
+        // Pointer-click focus comes with `UiWidgetsPlugins` (part of `DefaultPlugins`).
+        app.add_plugins((CursorIconPlugin, TabNavigationPlugin))
+            .add_systems(Update, update_button_palettes)
+            .add_systems(PostUpdate, update_focus_outlines);
+    }
+}
+
+/// Marks a widget that shows a focus ring while it has keyboard focus.
+#[derive(Component, Clone, Default)]
+pub struct FocusIndicator;
+
+/// Outlines the focused widget while focus is visible (i.e. after keyboard
+/// navigation; pointer presses hide it again).
+fn update_focus_outlines(
+    mut commands: Commands,
+    focus: Res<InputFocus>,
+    focus_visible: Res<InputFocusVisible>,
+    indicators: Query<Entity, With<FocusIndicator>>,
+) {
+    if !focus.is_changed() && !focus_visible.is_changed() {
+        return;
+    }
+    let focused = focus.get().filter(|_| focus_visible.0);
+    for entity in &indicators {
+        if focused == Some(entity) {
+            commands.entity(entity).insert(Outline {
+                width: px(2),
+                offset: px(2),
+                color: FOCUS_RING,
+            });
+        } else {
+            commands.entity(entity).remove::<Outline>();
+        }
     }
 }
 
