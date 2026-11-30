@@ -31,6 +31,10 @@ rusqlite = { version = "0.43", features = ["bundled", "fallible_uint"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4.3", features = ["wasm_js"] }
+js-sys = "0.3.107"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+web-sys = { version = "0.3.107", features = ["Storage", "Window"] }
 
 [workspace]
 resolver = "2"
@@ -40,3 +44,7 @@ opt-level = 1
 
 [profile.dev.package."*"]
 opt-level = 3
+
+[dev-dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
