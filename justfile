@@ -6,7 +6,7 @@ default:
 setup:
     rustup component add rustfmt clippy
     rustup target add wasm32-unknown-unknown
-    cargo install wasm-bindgen-cli --locked --version "$(cargo metadata --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')"
+    just install-wasm-bindgen
     cargo fetch
     lefthook install
 
@@ -54,19 +54,32 @@ test:
 test-release:
     cargo test --release --all --all-features
 
-# Run the game with the dev profile and the debug UI
-dev:
-    cargo run --features debug
+# Run the game with the dev profile and the debug UI. Bevy is linked
+# dynamically for faster incremental builds (dev only, never ship this).
+dev *args:
+    cargo run --features debug,bevy/dynamic_linking {{args}}
 
 # Run the game with the release profile
 release:
     cargo run --release
 
+# Install the wasm-bindgen CLI matching the wasm-bindgen version in Cargo.lock
+install-wasm-bindgen:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version="$(cargo metadata --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')"
+    if [ "$(wasm-bindgen --version 2>/dev/null)" = "wasm-bindgen $version" ]; then
+        echo "wasm-bindgen $version is already installed"
+    else
+        # --force: a cached ~/.cargo/bin may hold a binary cargo has no record of
+        cargo install wasm-bindgen-cli --locked --force --version "$version"
+    fi
+
 # Build the browser version into target/web and zip it for itch.io
 web:
     cargo build --release --target wasm32-unknown-unknown
     rm -rf target/web target/nback-web.zip
-    wasm-bindgen --target web --no-typescript --out-dir target/web --out-name bevy_game target/wasm32-unknown-unknown/release/nback.wasm
+    wasm-bindgen --target web --no-typescript --out-dir target/web --out-name nback target/wasm32-unknown-unknown/release/nback.wasm
     cp wasm/index.html wasm/restart-audio-context.js target/web/
     cd target/web && zip -qr ../nback-web.zip .
     @ls -lh target/nback-web.zip

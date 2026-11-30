@@ -30,6 +30,11 @@ fn main() {
             primary_window: Some(Window {
                 resolution: WindowResolution::new(720, 1280),
                 title: "Dual-N-Back".to_string(),
+                // In the browser: draw into the page's canvas, fill it, and
+                // keep Space and arrow keys from scrolling the page.
+                canvas: Some("#bevy".into()),
+                fit_canvas_to_parent: true,
+                prevent_default_event_handling: true,
                 ..default()
             }),
             ..default()
