@@ -1,8 +1,25 @@
 //! Design tokens and interaction palettes shared across the UI.
 
-use bevy::prelude::*;
+use bevy::{
+    input_focus::{
+        InputFocus, InputFocusVisible,
+        tab_navigation::{TabIndex, TabNavigationPlugin},
+    },
+    picking::{
+        cursor::{CursorIconPlugin, EntityCursor},
+        hover::Hovered,
+    },
+    prelude::*,
+    text::FontSourceTemplate,
+    ui::Pressed,
+    ui_widgets::{ActivateOnPress, Button},
+    window::SystemCursorIcon,
+};
 
 use crate::palette;
+
+/// The font used throughout the UI.
+pub const FONT: &str = "embedded://fonts/FiraSans-Bold.ttf";
 
 const NEON_RED: Color = Color::srgba(1.0, 98.0 / 255.0, 81.0 / 255.0, 1.0);
 const NEON_RED_DIM: Color = Color::srgba(172.0 / 255.0, 64.0 / 255.0, 63.0 / 255.0, 1.0);
@@ -25,6 +42,8 @@ pub const TEXT_ON_ACCENT: Color = BG;
 pub const ACCENT: Color = NEON_YELLOW;
 pub const ACCENT_HOVER: Color = NEON_RED;
 pub const ACCENT_PRESS: Color = NEON_CYAN;
+
+pub const FOCUS_RING: Color = NEON_CYAN;
 
 pub const GAME_BTN: Color = SURFACE_ALT;
 pub const GAME_BTN_HOVER: Color = NEON_RED_DIM;
@@ -84,6 +103,12 @@ pub const BUTTON_SECONDARY: ButtonPalette = ButtonPalette::new(
     BORDER_PRESS,
 );
 
+/// Menu buttons keep their resting fill and tint to the accent colors on
+/// hover/press.
+pub const fn menu_palette(resting: Color) -> ButtonPalette {
+    ButtonPalette::new(resting, ACCENT_HOVER, ACCENT_PRESS, BORDER, BORDER, BORDER)
+}
+
 pub const BUTTON_GAME: ButtonPalette = ButtonPalette::new(
     GAME_BTN,
     GAME_BTN_HOVER,
@@ -93,21 +118,139 @@ pub const BUTTON_GAME: ButtonPalette = ButtonPalette::new(
     BORDER_PRESS,
 );
 
-/// Apply a button palette based on interaction state.
-pub fn apply_button_palette(
-    interaction: &Interaction,
-    palette: &ButtonPalette,
-    bg: &mut BackgroundColor,
-    border: &mut BorderColor,
-) {
-    let (fill, stroke) = match *interaction {
-        Interaction::Pressed => (palette.pressed_bg, palette.pressed_border),
-        Interaction::Hovered => (palette.hover_bg, palette.hover_border),
-        Interaction::None => (palette.idle_bg, palette.idle_border),
-    };
+/// Visual interaction state of a button, derived from the headless widget's
+/// [`Pressed`] marker and the picking [`Hovered`] component.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonState {
+    Idle,
+    Hovered,
+    Pressed,
+}
 
-    bg.0 = fill;
-    *border = BorderColor::all(stroke);
+impl ButtonState {
+    pub fn new(pressed: bool, hovered: Hovered) -> Self {
+        if pressed {
+            Self::Pressed
+        } else if hovered.get() {
+            Self::Hovered
+        } else {
+            Self::Idle
+        }
+    }
+}
+
+impl ButtonPalette {
+    /// Background and border colors for the given interaction state.
+    pub fn colors(&self, state: ButtonState) -> (Color, Color) {
+        match state {
+            ButtonState::Pressed => (self.pressed_bg, self.pressed_border),
+            ButtonState::Hovered => (self.hover_bg, self.hover_border),
+            ButtonState::Idle => (self.idle_bg, self.idle_border),
+        }
+    }
+}
+
+/// Pointer cursor, keyboard focusability and focus ring shared by all
+/// interactive widgets.
+pub fn interactive() -> impl Scene {
+    bsn! {
+        EntityCursor::System(SystemCursorIcon::Pointer)
+        TabIndex(0)
+        FocusIndicator
+    }
+}
+
+/// Turns a UI node into an interactive button: the headless widget (which
+/// inserts/removes [`Pressed`] and triggers `Activate`) plus hover tracking.
+/// Buttons activate on press-down, so attach actions with
+/// `on(|activate: On<Activate>, ...| ...)`.
+pub fn button() -> impl Scene {
+    bsn! {
+        @interactive()
+        Button
+        ActivateOnPress
+        Hovered
+    }
+}
+
+/// A text node in the UI font.
+pub fn text(content: impl Into<String>, size: f32, color: Color) -> impl Scene {
+    let content: String = content.into();
+    bsn! {
+        Text(content)
+        TextFont {
+            font: FontSourceTemplate::Handle(FONT),
+            font_size: FontSize::Px(size),
+        }
+        TextColor(color)
+    }
+}
+
+/// Registers the system that keeps [`ButtonPalette`] buttons colored
+/// according to their interaction state.
+pub struct ThemePlugin;
+
+impl Plugin for ThemePlugin {
+    fn build(&self, app: &mut App) {
+        // Pointer-click focus comes with `UiWidgetsPlugins` (part of `DefaultPlugins`).
+        app.add_plugins((CursorIconPlugin, TabNavigationPlugin))
+            .add_systems(Update, update_button_palettes)
+            .add_systems(PostUpdate, update_focus_outlines);
+    }
+}
+
+/// Marks a widget that shows a focus ring while it has keyboard focus.
+#[derive(Component, Clone, Default)]
+pub struct FocusIndicator;
+
+/// Outlines the focused widget while focus is visible (i.e. after keyboard
+/// navigation; pointer presses hide it again).
+fn update_focus_outlines(
+    mut commands: Commands,
+    focus: Res<InputFocus>,
+    focus_visible: Res<InputFocusVisible>,
+    indicators: Query<Entity, With<FocusIndicator>>,
+) {
+    if !focus.is_changed() && !focus_visible.is_changed() {
+        return;
+    }
+    let focused = focus.get().filter(|_| focus_visible.0);
+    for entity in &indicators {
+        if focused == Some(entity) {
+            commands.entity(entity).insert(Outline {
+                width: px(2),
+                offset: px(2),
+                color: FOCUS_RING,
+            });
+        } else {
+            commands.entity(entity).remove::<Outline>();
+        }
+    }
+}
+
+type PaletteQuery<'w> = (
+    Has<Pressed>,
+    &'w Hovered,
+    &'w ButtonPalette,
+    &'w mut BackgroundColor,
+    &'w mut BorderColor,
+);
+
+type PaletteChanged = Or<(Changed<Hovered>, Added<Pressed>, Changed<ButtonPalette>)>;
+
+/// Restyles buttons whose hover or press state changed since the last run.
+fn update_button_palettes(
+    changed: Query<Entity, (With<Button>, PaletteChanged)>,
+    mut released: RemovedComponents<Pressed>,
+    mut buttons: Query<PaletteQuery, With<Button>>,
+) {
+    for entity in changed.iter().chain(released.read()) {
+        if let Ok((pressed, hovered, palette, mut bg, mut border)) = buttons.get_mut(entity) {
+            let (fill, stroke) = palette.colors(ButtonState::new(pressed, *hovered));
+            bg.set_if_neq(BackgroundColor(fill));
+            border.set_if_neq(BorderColor::all(stroke));
+        }
+    }
 }
 
 // ── spacing ─────────────────────────────────────────────────────────

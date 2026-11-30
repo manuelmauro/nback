@@ -20,7 +20,7 @@ pub mod round;
 pub mod score;
 
 /// Marker for the game-session entity that holds all non-visual game state.
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 pub struct Session;
 
 pub struct SessionPlugin;

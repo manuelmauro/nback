@@ -15,7 +15,7 @@ pub struct Cue {
 }
 
 /// The n-back game engine. Owns one [`CueChain`] per enabled stimulus channel.
-#[derive(Component)]
+#[derive(Component, Clone)]
 pub struct CueEngine {
     n: usize,
     pub positions: Option<CueChain<TilePosition>>,

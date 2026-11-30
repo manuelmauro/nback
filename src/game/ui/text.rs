@@ -8,11 +8,11 @@ use crate::{
     theme,
 };
 
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 pub struct CurrentRoundText;
 
 /// Marker for the timer progress bar fill node.
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 pub struct TimerBar;
 
 pub fn round_system(

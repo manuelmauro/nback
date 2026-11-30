@@ -50,6 +50,7 @@ fn main() {
             SplashPlugin,
             MenuPlugin,
             GamePlugin,
+            theme::ThemePlugin,
         ));
 
     #[cfg(feature = "debug")]
@@ -61,16 +62,18 @@ fn main() {
 }
 
 fn setup(mut commands: Commands) {
-    commands.spawn((
-        Camera2d,
-        Projection::Orthographic(OrthographicProjection {
-            scaling_mode: ScalingMode::AutoMin {
-                min_width: config::WORLD_WIDTH,
-                min_height: config::WORLD_WIDTH,
-            },
-            ..OrthographicProjection::default_2d()
-        }),
-    ));
+    let projection = Projection::Orthographic(OrthographicProjection {
+        scaling_mode: ScalingMode::AutoMin {
+            min_width: config::WORLD_WIDTH,
+            min_height: config::WORLD_WIDTH,
+        },
+        ..OrthographicProjection::default_2d()
+    });
+
+    commands.spawn_scene(bsn! {
+        Camera2d
+        projection
+    });
 }
 
 /// Keeps the UI scale in sync with the window size so that all `Val::Px` values

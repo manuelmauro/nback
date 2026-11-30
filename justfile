@@ -1,0 +1,83 @@
+# List available recipes
+default:
+    @just --list
+
+# Setup development environment
+setup:
+    rustup component add rustfmt clippy
+    rustup target add wasm32-unknown-unknown
+    cargo install wasm-bindgen-cli --locked --version "$(cargo metadata --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')"
+    cargo fetch
+    lefthook install
+
+# Cleanup compilation outputs
+clean:
+    cargo clean
+
+# Check the code format
+fmt-check:
+    cargo fmt --all -- --check
+
+# Format the code
+fmt:
+    cargo fmt --all
+
+# Run rust clippy with debug profile
+clippy:
+    cargo clippy --all --all-targets --all-features -- -D warnings
+
+# Run rust clippy with release profile
+clippy-release:
+    cargo clippy --release --all --all-targets --all-features -- -D warnings
+
+# Check code with debug profile
+check:
+    cargo check --all-features
+
+# Check code with release profile
+check-release:
+    cargo check --release --all-features
+
+# Build all binaries with debug profile
+build:
+    cargo build --all-features
+
+# Build all binaries with release profile
+build-release:
+    cargo build --release --all-features
+
+# Run all unit tests with debug profile
+test:
+    cargo test --all --all-features
+
+# Run all unit tests with release profile
+test-release:
+    cargo test --release --all --all-features
+
+# Run the game with the dev profile and the debug UI
+dev:
+    cargo run --features debug
+
+# Run the game with the release profile
+release:
+    cargo run --release
+
+# Build the browser version into target/web and zip it for itch.io
+web:
+    cargo build --release --target wasm32-unknown-unknown
+    rm -rf target/web target/nback-web.zip
+    wasm-bindgen --target web --no-typescript --out-dir target/web --out-name bevy_game target/wasm32-unknown-unknown/release/nback.wasm
+    cp wasm/index.html wasm/restart-audio-context.js target/web/
+    cd target/web && zip -qr ../nback-web.zip .
+    @ls -lh target/nback-web.zip
+
+# Build the browser version and serve it on http://localhost:8000
+web-serve: web
+    python3 -m http.server 8000 -d target/web
+
+# Run all CI checks (fmt, clippy, test, build)
+ci: fmt clippy test build
+
+# Generate documentation
+doc:
+    cargo doc --no-deps --open

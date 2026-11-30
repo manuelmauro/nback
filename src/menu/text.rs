@@ -2,7 +2,7 @@ use bevy::prelude::*;
 
 use crate::game::settings::GameSettings;
 
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 pub struct NBackText;
 
 pub fn nback_text_system(

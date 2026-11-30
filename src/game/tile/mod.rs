@@ -43,7 +43,7 @@ impl Default for TilePopAnimation {
 }
 
 /// Marker component for the game tile. Required components are auto-inserted.
-#[derive(Component, Default)]
+#[derive(Component, Clone, Default)]
 #[require(TilePopAnimation, TilePosition, TileColor, TileShape, TileSound)]
 pub struct Tile;
 
@@ -135,7 +135,7 @@ pub fn tile_color_system(
 ) {
     let (mat_handle, color) = *tile;
     info!(?color, "tile color updated");
-    if let Some(material) = materials.get_mut(mat_handle) {
+    if let Some(mut material) = materials.get_mut(mat_handle) {
         material.color = color.into();
     }
 }

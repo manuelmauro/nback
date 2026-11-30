@@ -3,7 +3,7 @@ use bevy::prelude::*;
 use super::cue::CueChain;
 
 /// Confusion-matrix score tracker for the current game session.
-#[derive(Component, Default)]
+#[derive(Component, Clone, Default)]
 pub struct Score {
     false_pos: usize,
     true_pos: usize,
