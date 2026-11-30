@@ -6,7 +6,7 @@ default:
 setup:
     rustup component add rustfmt clippy
     rustup target add wasm32-unknown-unknown
-    cargo install wasm-bindgen-cli --locked --version "$(cargo metadata --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')"
+    just install-wasm-bindgen
     cargo fetch
     lefthook install
 
@@ -63,11 +63,15 @@ dev *args:
 release:
     cargo run --release
 
+# Install the wasm-bindgen CLI matching the wasm-bindgen version in Cargo.lock
+install-wasm-bindgen:
+    cargo install wasm-bindgen-cli --locked --version "$(cargo metadata --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')"
+
 # Build the browser version into target/web and zip it for itch.io
 web:
     cargo build --release --target wasm32-unknown-unknown
     rm -rf target/web target/nback-web.zip
-    wasm-bindgen --target web --no-typescript --out-dir target/web --out-name bevy_game target/wasm32-unknown-unknown/release/nback.wasm
+    wasm-bindgen --target web --no-typescript --out-dir target/web --out-name nback target/wasm32-unknown-unknown/release/nback.wasm
     cp wasm/index.html wasm/restart-audio-context.js target/web/
     cd target/web && zip -qr ../nback-web.zip .
     @ls -lh target/nback-web.zip

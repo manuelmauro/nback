@@ -1,17 +1,66 @@
 <!doctype html>
 <html lang="en">
-
-<body style="margin: 0px;">
-  <script type="module">
-    import './restart-audio-context.js'
-    import init from './bevy_game.js'
-
-    init().catch((error) => {
-      if (!error.message.startsWith("Using exceptions for control flow, don't mind me. This isn't actually an error!")) {
-        throw error;
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dual-N-Back</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #080a0e;
+        color: #f1f5f9;
+        font-family: system-ui, sans-serif;
+        overflow: hidden;
       }
-    });
-  </script>
-</body>
-
+      #game {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+      }
+      canvas {
+        display: block;
+        outline: none;
+      }
+      #loading {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game">
+      <canvas id="bevy" tabindex="0"></canvas>
+      <div id="loading">Loading Dual-N-Back…</div>
+    </div>
+    <!-- Browsers keep audio suspended until the first click or key press. -->
+    <script src="./restart-audio-context.js"></script>
+    <script type="module">
+      import init from "./nback.js";
+      const canvas = document.getElementById("bevy");
+      // Keys go to the game once the canvas has focus.
+      document.addEventListener("pointerdown", () => canvas.focus());
+      init().catch((error) => {
+        // Bevy hands control to the browser's event loop by throwing.
+        if (!String(error).includes("Using exceptions for control flow")) {
+          throw error;
+        }
+      });
+      const loading = document.getElementById("loading");
+      const hide = () => {
+        if (canvas.width > 0) {
+          loading.remove();
+        } else {
+          requestAnimationFrame(hide);
+        }
+      };
+      requestAnimationFrame(hide);
+    </script>
+  </body>
 </html>
