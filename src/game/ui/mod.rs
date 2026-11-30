@@ -53,8 +53,8 @@ pub fn game_ui(
                     (
                         Text::new(format!("{}-Back", settings.n)),
                         TextFont {
-                            font: font.clone(),
-                            font_size: 36.0,
+                            font: font.clone().into(),
+                            font_size: FontSize::Px(36.0),
                             ..default()
                         },
                         TextColor(theme::TEXT_ACCENT),
@@ -62,8 +62,8 @@ pub fn game_ui(
                     (
                         Text::new(""),
                         TextFont {
-                            font: font.clone(),
-                            font_size: 36.0,
+                            font: font.clone().into(),
+                            font_size: FontSize::Px(36.0),
                             ..default()
                         },
                         TextColor(theme::TEXT),

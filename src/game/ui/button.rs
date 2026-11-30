@@ -1,4 +1,4 @@
-use bevy::prelude::*;
+use bevy::{prelude::*, ui::Pressed, ui_widgets::Button};
 
 use crate::{
     game::{
@@ -27,7 +27,7 @@ pub fn game_button(
     action: ButtonAction,
 ) -> impl Bundle + use<'_> {
     (
-        Button,
+        theme::button(),
         Node {
             flex_grow: 1.0,
             height: px(56),
@@ -45,8 +45,8 @@ pub fn game_button(
         children![(
             Text::new(label),
             TextFont {
-                font,
-                font_size: 18.0,
+                font: font.into(),
+                font_size: FontSize::Px(18.0),
                 ..default()
             },
             TextColor(theme::TEXT),
@@ -60,66 +60,40 @@ impl Plugin for GameButtonPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             Update,
-            (button_system, button_shortcut_system).run_if(in_state(GamePhase::Playing)),
+            (button_shortcut_system, button_system)
+                .chain()
+                .run_if(in_state(GamePhase::Playing)),
         );
     }
 }
 
-type ButtonQuery<'w> = (
-    &'w Interaction,
-    &'w mut BackgroundColor,
-    &'w mut BorderColor,
-    &'w ButtonAction,
-    &'w theme::ButtonPalette,
-);
-
-type ShortcutButtonQuery<'w> = (
-    &'w Interaction,
-    &'w mut BackgroundColor,
-    &'w mut BorderColor,
-    &'w Shortcut,
-    &'w ButtonAction,
-    &'w theme::ButtonPalette,
-);
-
 fn button_system(
     mut answer: Single<&mut Answer, With<Session>>,
-    mut query: Query<ButtonQuery, (Changed<Interaction>, With<Button>)>,
+    query: Query<&ButtonAction, Added<Pressed>>,
 ) {
-    for (interaction, mut color, mut border, action, palette) in &mut query {
-        theme::apply_button_palette(interaction, palette, &mut color, &mut border);
-
-        if *interaction == Interaction::Pressed {
-            match action {
-                ButtonAction::SamePosition => answer.position = true,
-                ButtonAction::SameColor => answer.color = true,
-                ButtonAction::SameShape => answer.shape = true,
-                ButtonAction::SameSound => answer.sound = true,
-            }
+    for action in &query {
+        match action {
+            ButtonAction::SamePosition => answer.position = true,
+            ButtonAction::SameColor => answer.color = true,
+            ButtonAction::SameShape => answer.shape = true,
+            ButtonAction::SameSound => answer.sound = true,
         }
     }
 }
 
+/// Mirrors keyboard shortcuts onto the button's [`Pressed`] state so that
+/// shortcut and pointer presses share the same answer and palette logic.
 fn button_shortcut_system(
     keyboard_input: Res<ButtonInput<KeyCode>>,
-    mut answer: Single<&mut Answer, With<Session>>,
-    mut query: Query<ShortcutButtonQuery, With<Button>>,
+    mut commands: Commands,
+    query: Query<(Entity, &Shortcut), With<Button>>,
 ) {
-    for (interaction, mut color, mut border, shortcut, action, palette) in &mut query {
-        if keyboard_input.pressed(shortcut.0) {
-            color.0 = palette.pressed_bg;
-            *border = BorderColor::all(palette.pressed_border);
-        }
+    for (entity, shortcut) in &query {
         if keyboard_input.just_pressed(shortcut.0) {
-            match action {
-                ButtonAction::SamePosition => answer.position = true,
-                ButtonAction::SameColor => answer.color = true,
-                ButtonAction::SameShape => answer.shape = true,
-                ButtonAction::SameSound => answer.sound = true,
-            }
+            commands.entity(entity).insert(Pressed);
         }
         if keyboard_input.just_released(shortcut.0) {
-            theme::apply_button_palette(interaction, palette, &mut color, &mut border);
+            commands.entity(entity).remove::<Pressed>();
         }
     }
 }

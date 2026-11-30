@@ -50,6 +50,7 @@ fn main() {
             SplashPlugin,
             MenuPlugin,
             GamePlugin,
+            theme::ThemePlugin,
         ));
 
     #[cfg(feature = "debug")]

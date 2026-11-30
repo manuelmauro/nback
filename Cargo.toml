@@ -10,25 +10,25 @@ default = []
 debug = ["bevy_egui"]
 
 [dependencies]
-bevy = { version = "0.18.1" }
-bevy_asset_loader = "0.26.0"
-bevy_egui = { version = "0.39.1", optional = true, default-features = false, features = [
+bevy = { version = "0.20.1" }
+bevy_asset_loader = "0.28.1"
+bevy_egui = { version = "0.43.1", optional = true, default-features = false, features = [
     "open_url",
     "default_fonts",
     "render",
     "bevy_ui",
 ] }
-bevy_embedded_assets = "0.15.0"
-bevy_kira_audio = "0.25.0"
+bevy_embedded_assets = "0.17.0"
+bevy_kira_audio = "0.27.1"
 image = "0.25.10"
-rand = "0.10.0"
+rand = "0.10.4"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-dirs = "6.0"
-rusqlite = { version = "0.35", features = ["bundled"] }
+dirs = "7.0"
+rusqlite = { version = "0.43", features = ["bundled", "fallible_uint"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-getrandom = { version = "0.4.2", features = ["wasm_js"] }
+getrandom = { version = "0.4.3", features = ["wasm_js"] }
 
 [workspace]
 resolver = "2"

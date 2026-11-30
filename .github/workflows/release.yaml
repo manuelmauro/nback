@@ -8,7 +8,7 @@ on:
 env:
   # update with the name of the main binary
   binary: nback
-  wasm_bindgen_cli_version: 0.2.117
+  wasm_bindgen_cli_version: 0.2.130
   add_binaries_to_github_release: true
   itch_target: gedl/nback
 
@@ -24,9 +24,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: olegtarasov/get-tag@v2.1.2
+      - uses: olegtarasov/get-tag@v2.1.4
         id: get_version
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: ${{ env.use_git_lfs }}
       - uses: dtolnay/rust-toolchain@nightly
@@ -51,7 +51,7 @@ jobs:
           zip --recurse-paths ../${{ env.binary }}.zip .
 
       - name: Upload binaries to artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         with:
           path: ${{ env.binary }}.zip
           name: wasm
@@ -90,7 +90,7 @@ jobs:
 
     steps:
       - name: Download artifacts
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v8
         with:
           path: ./builds
 
@@ -100,7 +100,7 @@ jobs:
           unzip butler.zip
           chmod +x butler
           ./butler -V
-      - uses: olegtarasov/get-tag@v2.1.2
+      - uses: olegtarasov/get-tag@v2.1.4
         id: get_version
       - name: Upload to itch.io
         env:

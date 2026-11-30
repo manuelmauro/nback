@@ -1,6 +1,6 @@
 //! Design tokens and interaction palettes shared across the UI.
 
-use bevy::prelude::*;
+use bevy::{picking::hover::Hovered, prelude::*, ui::Pressed, ui_widgets::Button};
 
 use crate::palette;
 
@@ -93,21 +93,68 @@ pub const BUTTON_GAME: ButtonPalette = ButtonPalette::new(
     BORDER_PRESS,
 );
 
-/// Apply a button palette based on interaction state.
-pub fn apply_button_palette(
-    interaction: &Interaction,
-    palette: &ButtonPalette,
-    bg: &mut BackgroundColor,
-    border: &mut BorderColor,
-) {
-    let (fill, stroke) = match *interaction {
-        Interaction::Pressed => (palette.pressed_bg, palette.pressed_border),
-        Interaction::Hovered => (palette.hover_bg, palette.hover_border),
-        Interaction::None => (palette.idle_bg, palette.idle_border),
-    };
+/// Visual interaction state of a button, derived from the headless widget's
+/// [`Pressed`] marker and the picking [`Hovered`] component.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonState {
+    Idle,
+    Hovered,
+    Pressed,
+}
 
-    bg.0 = fill;
-    *border = BorderColor::all(stroke);
+impl ButtonState {
+    pub fn new(pressed: bool, hovered: Hovered) -> Self {
+        if pressed {
+            Self::Pressed
+        } else if hovered.get() {
+            Self::Hovered
+        } else {
+            Self::Idle
+        }
+    }
+}
+
+impl ButtonPalette {
+    /// Background and border colors for the given interaction state.
+    pub fn colors(&self, state: ButtonState) -> (Color, Color) {
+        match state {
+            ButtonState::Pressed => (self.pressed_bg, self.pressed_border),
+            ButtonState::Hovered => (self.hover_bg, self.hover_border),
+            ButtonState::Idle => (self.idle_bg, self.idle_border),
+        }
+    }
+}
+
+/// Components that turn a UI node into an interactive button: the headless
+/// widget (which inserts/removes [`Pressed`]) plus hover tracking.
+pub fn button() -> impl Bundle {
+    (Button, Hovered::default())
+}
+
+/// Registers the system that keeps [`ButtonPalette`] buttons colored
+/// according to their interaction state.
+pub struct ThemePlugin;
+
+impl Plugin for ThemePlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(Update, apply_button_palettes);
+    }
+}
+
+type PaletteQuery<'w> = (
+    Has<Pressed>,
+    &'w Hovered,
+    &'w ButtonPalette,
+    &'w mut BackgroundColor,
+    &'w mut BorderColor,
+);
+
+fn apply_button_palettes(mut query: Query<PaletteQuery, With<Button>>) {
+    for (pressed, hovered, palette, mut bg, mut border) in &mut query {
+        let (fill, stroke) = palette.colors(ButtonState::new(pressed, *hovered));
+        bg.set_if_neq(BackgroundColor(fill));
+        border.set_if_neq(BorderColor::all(stroke));
+    }
 }
 
 // ── spacing ─────────────────────────────────────────────────────────

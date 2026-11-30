@@ -1,4 +1,4 @@
-use bevy::prelude::*;
+use bevy::{prelude::*, ui::Pressed, ui_widgets::Button};
 
 use crate::{game::settings::GameSettings, theme};
 
@@ -21,7 +21,6 @@ pub enum CheckboxAction {
 pub struct CheckMark;
 
 type CheckboxQuery<'w> = (
-    &'w Interaction,
     &'w mut BackgroundColor,
     &'w mut Checkbox,
     &'w CheckboxAction,
@@ -30,11 +29,11 @@ type CheckboxQuery<'w> = (
 
 pub fn checkbox_system(
     mut settings: ResMut<GameSettings>,
-    mut query: Query<CheckboxQuery, (Changed<Interaction>, With<Button>)>,
+    mut query: Query<CheckboxQuery, (Added<Pressed>, With<Button>)>,
     mut check_marks: Query<&mut BackgroundColor, (With<CheckMark>, Without<Button>)>,
 ) {
-    for (interaction, mut color, mut checkbox, action, children) in &mut query {
-        if *interaction == Interaction::Pressed {
+    for (mut color, mut checkbox, action, children) in &mut query {
+        {
             checkbox.checked = !checkbox.checked;
             *color = if checkbox.checked {
                 theme::ACCENT

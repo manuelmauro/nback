@@ -3,7 +3,10 @@ use bevy::prelude::*;
 use crate::state::AppState;
 
 use self::{
-    button::menu_button_system, checkbox::checkbox_system, text::nback_text_system, ui::UiPlugin,
+    button::{menu_button_color_system, menu_button_system},
+    checkbox::checkbox_system,
+    text::nback_text_system,
+    ui::UiPlugin,
 };
 
 pub mod button;
@@ -20,6 +23,7 @@ impl Plugin for MenuPlugin {
             (
                 nback_text_system.run_if(resource_changed::<crate::game::settings::GameSettings>),
                 menu_button_system,
+                menu_button_color_system,
                 checkbox_system,
             )
                 .run_if(in_state(AppState::Menu)),

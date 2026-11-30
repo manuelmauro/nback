@@ -1,6 +1,7 @@
 use bevy::{
     input::mouse::{MouseScrollUnit, MouseWheel},
     prelude::*,
+    ui::Pressed,
 };
 
 use crate::{
@@ -122,8 +123,8 @@ fn game_title(font: Handle<Font>) -> impl Bundle {
     (
         Text::new("Dual-N-Back"),
         TextFont {
-            font,
-            font_size: 72.0,
+            font: font.into(),
+            font_size: FontSize::Px(72.0),
             ..default()
         },
         TextColor(theme::ACCENT),
@@ -152,7 +153,7 @@ fn round_button(
     font: Handle<Font>,
 ) -> impl Bundle + use<'_> {
     (
-        Button,
+        theme::button(),
         action,
         Node {
             width: px(52),
@@ -169,8 +170,8 @@ fn round_button(
         children![(
             Text::new(label),
             TextFont {
-                font,
-                font_size: 36.0,
+                font: font.into(),
+                font_size: FontSize::Px(36.0),
                 ..default()
             },
             TextColor(theme::TEXT),
@@ -188,8 +189,8 @@ fn nback_label(settings: &GameSettings, font: Handle<Font>) -> impl Bundle {
         children![(
             Text::new(format!("{}-Back", settings.n)),
             TextFont {
-                font,
-                font_size: 48.0,
+                font: font.into(),
+                font_size: FontSize::Px(48.0),
                 ..default()
             },
             TextColor(theme::TEXT),
@@ -228,7 +229,7 @@ fn checkbox(checked: bool, action: CheckboxAction) -> impl Bundle {
     };
 
     (
-        Button,
+        theme::button(),
         action,
         Checkbox { checked },
         Node {
@@ -259,8 +260,8 @@ fn cue_label(label: &str, font: Handle<Font>) -> impl Bundle + use<'_> {
     (
         Text::new(label),
         TextFont {
-            font,
-            font_size: 28.0,
+            font: font.into(),
+            font_size: FontSize::Px(28.0),
             ..default()
         },
         TextColor(theme::TEXT),
@@ -273,7 +274,7 @@ fn cue_label(label: &str, font: Handle<Font>) -> impl Bundle + use<'_> {
 
 fn play_button(font: Handle<Font>) -> impl Bundle {
     (
-        Button,
+        theme::button(),
         MenuButtonAction::Play,
         Node {
             width: px(360),
@@ -288,8 +289,8 @@ fn play_button(font: Handle<Font>) -> impl Bundle {
         children![(
             Text::new("PLAY"),
             TextFont {
-                font,
-                font_size: 32.0,
+                font: font.into(),
+                font_size: FontSize::Px(32.0),
                 ..default()
             },
             TextColor(theme::BG),
@@ -299,7 +300,7 @@ fn play_button(font: Handle<Font>) -> impl Bundle {
 
 fn quit_button(font: Handle<Font>) -> impl Bundle {
     (
-        Button,
+        theme::button(),
         MenuButtonAction::Quit,
         Node {
             width: px(360),
@@ -314,8 +315,8 @@ fn quit_button(font: Handle<Font>) -> impl Bundle {
         children![(
             Text::new("Quit"),
             TextFont {
-                font,
-                font_size: 24.0,
+                font: font.into(),
+                font_size: FontSize::Px(24.0),
                 ..default()
             },
             TextColor(theme::TEXT_MUTED),
@@ -368,7 +369,7 @@ fn spawn_score_section(
                 .with_children(|row| {
                     // Prev
                     row.spawn((
-                        Button,
+                        theme::button(),
                         PageAction::Prev,
                         Node {
                             width: px(40),
@@ -384,8 +385,8 @@ fn spawn_score_section(
                         btn.spawn((
                             Text::new("‹"),
                             TextFont {
-                                font: font.clone(),
-                                font_size: 28.0,
+                                font: font.clone().into(),
+                                font_size: FontSize::Px(28.0),
                                 ..default()
                             },
                             TextColor(theme::TEXT),
@@ -396,8 +397,8 @@ fn spawn_score_section(
                     row.spawn((
                         Text::new(format!("1 / {}", total_pages)),
                         TextFont {
-                            font: font.clone(),
-                            font_size: 20.0,
+                            font: font.clone().into(),
+                            font_size: FontSize::Px(20.0),
                             ..default()
                         },
                         TextColor(theme::TEXT_MUTED),
@@ -406,7 +407,7 @@ fn spawn_score_section(
 
                     // Next
                     row.spawn((
-                        Button,
+                        theme::button(),
                         PageAction::Next,
                         Node {
                             width: px(40),
@@ -422,8 +423,8 @@ fn spawn_score_section(
                         btn.spawn((
                             Text::new("›"),
                             TextFont {
-                                font: font.clone(),
-                                font_size: 28.0,
+                                font: font.clone().into(),
+                                font_size: FontSize::Px(28.0),
                                 ..default()
                             },
                             TextColor(theme::TEXT),
@@ -444,13 +445,13 @@ fn build_score_rows(
     font: Handle<Font>,
 ) {
     let header_font = TextFont {
-        font: font.clone(),
-        font_size: 22.0,
+        font: font.clone().into(),
+        font_size: FontSize::Px(22.0),
         ..default()
     };
     let row_font = TextFont {
-        font: font.clone(),
-        font_size: 20.0,
+        font: font.clone().into(),
+        font_size: FontSize::Px(20.0),
         ..default()
     };
 
@@ -534,24 +535,20 @@ fn total_pages(count: usize) -> usize {
     }
 }
 
-type PageQuery<'w> = (&'w Interaction, &'w PageAction);
-
 /// Handle prev/next page button presses.
 fn page_button_system(
     scores: Res<ScoreHistory>,
     mut page: ResMut<ScorePage>,
-    query: Query<PageQuery, (Changed<Interaction>, With<Button>)>,
+    query: Query<&PageAction, Added<Pressed>>,
 ) {
     let max_page = total_pages(scores.0.len()).saturating_sub(1);
-    for (interaction, action) in &query {
-        if *interaction == Interaction::Pressed {
-            match action {
-                PageAction::Prev => {
-                    page.0 = page.0.saturating_sub(1);
-                }
-                PageAction::Next => {
-                    page.0 = (page.0 + 1).min(max_page);
-                }
+    for action in &query {
+        match action {
+            PageAction::Prev => {
+                page.0 = page.0.saturating_sub(1);
+            }
+            PageAction::Next => {
+                page.0 = (page.0 + 1).min(max_page);
             }
         }
     }

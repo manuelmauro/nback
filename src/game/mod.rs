@@ -8,7 +8,7 @@ use self::{
     ui::{UiPlugin, button::GameButtonPlugin},
 };
 use crate::{config, state::AppState, theme};
-use bevy::prelude::*;
+use bevy::{prelude::*, ui::Pressed};
 pub mod phase;
 pub mod score;
 pub mod session;
@@ -181,8 +181,8 @@ fn spawn_pause_overlay(mut commands: Commands, asset_server: Res<AssetServer>) {
                 (
                     Text::new("PAUSED"),
                     TextFont {
-                        font: font.clone(),
-                        font_size: 64.0,
+                        font: font.clone().into(),
+                        font_size: FontSize::Px(64.0),
                         ..default()
                     },
                     TextColor(theme::TEXT_ACCENT),
@@ -213,7 +213,7 @@ fn pause_btn(
     font: Handle<Font>,
 ) -> impl Bundle + use<'_> {
     (
-        Button,
+        theme::button(),
         action,
         Node {
             width: percent(100),
@@ -230,35 +230,23 @@ fn pause_btn(
         children![(
             Text::new(label),
             TextFont {
-                font,
-                font_size: 26.0,
+                font: font.into(),
+                font_size: FontSize::Px(26.0),
                 ..default()
             },
             TextColor(text),
         )],
     )
 }
-type PauseQuery<'w> = (
-    &'w Interaction,
-    &'w mut BackgroundColor,
-    &'w mut BorderColor,
-    &'w PauseAction,
-    &'w theme::ButtonPalette,
-);
-
 fn pause_button_system(
     mut next_phase: ResMut<NextState<phase::GamePhase>>,
     mut next_app: ResMut<NextState<AppState>>,
-    mut query: Query<PauseQuery, (Changed<Interaction>, With<Button>)>,
+    query: Query<&PauseAction, Added<Pressed>>,
 ) {
-    for (interaction, mut color, mut border, action, palette) in &mut query {
-        theme::apply_button_palette(interaction, palette, &mut color, &mut border);
-
-        if *interaction == Interaction::Pressed {
-            match action {
-                PauseAction::Resume => next_phase.set(phase::GamePhase::Playing),
-                PauseAction::Quit => next_app.set(AppState::Menu),
-            }
+    for action in &query {
+        match action {
+            PauseAction::Resume => next_phase.set(phase::GamePhase::Playing),
+            PauseAction::Quit => next_app.set(AppState::Menu),
         }
     }
 }
