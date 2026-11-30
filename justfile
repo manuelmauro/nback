@@ -52,9 +52,13 @@ test:
 test-release:
     cargo test --release --all --all-features
 
-# Run the game
-run:
+# Run the game with the dev profile
+dev:
     cargo run
+
+# Run the game with the release profile
+release:
+    cargo run --release
 
 # Run the game with debug UI
 run-debug:
