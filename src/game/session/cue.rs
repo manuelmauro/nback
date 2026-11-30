@@ -15,12 +15,6 @@ impl CueTimer {
     }
 }
 
-impl Default for CueTimer {
-    fn default() -> Self {
-        CueTimer(Timer::from_seconds(2.0, TimerMode::Repeating))
-    }
-}
-
 /// Memorization and generation of new cues for one stimulus channel.
 ///
 /// `CueChain` is generic over the cue type — the n-back algorithm doesn't
@@ -47,10 +41,6 @@ impl<T: Default> CueChain<T> {
         }
 
         cc
-    }
-
-    pub fn n_back(&self) -> usize {
-        self.short_memory.len() - 1
     }
 }
 

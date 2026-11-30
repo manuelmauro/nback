@@ -16,8 +16,6 @@ use bevy::{
     window::SystemCursorIcon,
 };
 
-use crate::palette;
-
 /// The font used throughout the UI.
 pub const FONT: &str = "embedded://fonts/FiraSans-Bold.ttf";
 
@@ -34,8 +32,8 @@ pub const BORDER: Color = Color::srgba(172.0 / 255.0, 64.0 / 255.0, 63.0 / 255.0
 pub const BORDER_HOVER: Color = Color::srgba(252.0 / 255.0, 226.0 / 255.0, 8.0 / 255.0, 0.95);
 pub const BORDER_PRESS: Color = Color::srgba(8.0 / 255.0, 226.0 / 255.0, 252.0 / 255.0, 1.0);
 
-pub const TEXT: Color = palette::SLATE_100;
-pub const TEXT_MUTED: Color = palette::SLATE_300;
+pub const TEXT: Color = Color::srgb(0.95, 0.96, 0.98);
+pub const TEXT_MUTED: Color = Color::srgb(0.80, 0.84, 0.88);
 pub const TEXT_ACCENT: Color = NEON_YELLOW;
 pub const TEXT_ON_ACCENT: Color = BG;
 
@@ -51,7 +49,18 @@ pub const GAME_BTN_PRESS: Color = NEON_RED;
 
 pub const TIMER_TRACK: Color = SURFACE_ALT;
 pub const TIMER_FILL: Color = NEON_RED;
-pub const TIMER_DANGER: Color = NEON_YELLOW;
+
+/// Fill colors of the color cue, one per stimulus value.
+pub const TILE_COLORS: [Color; 5] = [
+    Color::srgb(0.94, 0.27, 0.27), // red
+    Color::srgb(0.98, 0.45, 0.09), // orange
+    Color::srgb(0.98, 0.80, 0.08), // yellow
+    Color::srgb(0.06, 0.73, 0.51), // emerald
+    Color::srgb(0.23, 0.51, 0.96), // blue
+];
+/// Tile fill while the color cue is disabled.
+pub const TILE_NEUTRAL: Color = Color::srgb(0.52, 0.80, 0.09);
+pub const WALL: Color = Color::WHITE;
 
 // ── interaction palettes ───────────────────────────────────────────
 
@@ -255,7 +264,6 @@ fn update_button_palettes(
 
 // ── spacing ─────────────────────────────────────────────────────────
 
-pub const SP_XS: Val = Val::Px(4.0);
 pub const SP_SM: Val = Val::Px(8.0);
 pub const SP_MD: Val = Val::Px(16.0);
 pub const SP_LG: Val = Val::Px(24.0);
@@ -263,11 +271,3 @@ pub const SP_XL: Val = Val::Px(32.0);
 
 pub const STROKE_SM: Val = Val::Px(1.0);
 pub const STROKE_MD: Val = Val::Px(2.0);
-
-// ── radii ───────────────────────────────────────────────────────────
-
-// Radius tokens are zeroed for now to keep this change focused on shared theming.
-pub const RADIUS_SM: Val = Val::Px(0.0);
-pub const RADIUS_MD: Val = Val::Px(0.0);
-pub const RADIUS_LG: Val = Val::Px(0.0);
-pub const RADIUS_FULL: Val = Val::Px(0.0);

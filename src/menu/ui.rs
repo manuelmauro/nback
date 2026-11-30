@@ -114,7 +114,6 @@ fn card(content: impl Scene) -> impl Scene {
             align_items: AlignItems::Center,
             width: px(360),
             padding: UiRect::all(theme::SP_LG),
-            border_radius: BorderRadius::all(theme::RADIUS_LG),
         }
         BackgroundColor(theme::SURFACE)
         Children [ @content ]
@@ -206,7 +205,6 @@ fn score_section(scores: &ScoreHistory) -> impl Scene {
             Node {
                 flex_direction: FlexDirection::Column,
                 padding: UiRect::all(theme::SP_SM),
-                border_radius: BorderRadius::all(theme::RADIUS_LG),
             }
             BackgroundColor(theme::SURFACE)
             Children [ {rows} ]
@@ -260,7 +258,6 @@ impl PageButton {
                 height: px(36),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
-                border_radius: BorderRadius::all(theme::RADIUS_SM),
             }
             BackgroundColor(theme::SURFACE)
             Children [ @theme::text(label, 28., theme::TEXT) ]
@@ -318,7 +315,6 @@ fn table_row(cells: [String; 4], bg: Color, font_size: f32, color: Color) -> imp
         Node {
             flex_direction: FlexDirection::Row,
             align_items: AlignItems::Center,
-            border_radius: BorderRadius::all(theme::RADIUS_SM),
         }
         BackgroundColor(bg)
         Children [ {cells} ]

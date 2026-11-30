@@ -4,7 +4,7 @@ use rand::{
     distr::{Distribution, StandardUniform},
 };
 
-use crate::palette;
+use crate::theme;
 
 #[derive(Component, Clone, Debug, Default, PartialEq)]
 pub enum TileColor {
@@ -32,12 +32,12 @@ impl Distribution<TileColor> for StandardUniform {
 impl From<&TileColor> for Color {
     fn from(c: &TileColor) -> Self {
         match c {
-            TileColor::A => palette::RED_500,
-            TileColor::B => palette::ORANGE_500,
-            TileColor::C => palette::YELLOW_400,
-            TileColor::D => palette::EMERALD_500,
-            TileColor::E => palette::BLUE_500,
-            TileColor::None => palette::LIME_500,
+            TileColor::A => theme::TILE_COLORS[0],
+            TileColor::B => theme::TILE_COLORS[1],
+            TileColor::C => theme::TILE_COLORS[2],
+            TileColor::D => theme::TILE_COLORS[3],
+            TileColor::E => theme::TILE_COLORS[4],
+            TileColor::None => theme::TILE_NEUTRAL,
         }
     }
 }

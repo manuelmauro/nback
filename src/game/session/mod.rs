@@ -44,9 +44,6 @@ impl Plugin for SessionPlugin {
 /// Tick the cue timer every frame.
 fn timer_system(time: Res<Time>, mut session: Single<&mut CueTimer, With<Session>>) {
     session.tick(time.delta());
-    if session.just_finished() {
-        info!("tick!");
-    }
 }
 
 #[derive(bevy::ecs::message::Message)]

@@ -14,7 +14,6 @@ pub struct Answer {
 
 impl Answer {
     pub fn reset(&mut self) {
-        info!("reset answer");
         self.position = false;
         self.color = false;
         self.shape = false;

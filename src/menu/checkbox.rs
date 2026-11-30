@@ -48,7 +48,6 @@ impl CueCheckbox {
                 width: px(36),
                 height: px(36),
                 border: UiRect::all(px(2)),
-                border_radius: BorderRadius::all(theme::RADIUS_SM),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
             }
@@ -58,7 +57,6 @@ impl CueCheckbox {
                 Node {
                     width: px(16),
                     height: px(16),
-                    border_radius: BorderRadius::all(theme::RADIUS_SM),
                 }
                 BackgroundColor(mark_color)
                 CheckMark

@@ -16,7 +16,7 @@ pub enum MenuButtonAction {
 pub enum MenuButtonVariant {
     /// Square stepper button (the N -/+ controls).
     #[default]
-    Round,
+    Stepper,
     /// Full-width accent button (Play).
     Primary,
     /// Full-width muted button (Quit).
@@ -40,15 +40,11 @@ impl MenuButton {
     fn scene(props: MenuButtonProps) -> impl Scene {
         let label = props.label;
         let (width, height, border, font_size, bg, text) = match props.variant {
-            MenuButtonVariant::Round => (52., 52., 2., 36., theme::SURFACE, theme::TEXT),
+            MenuButtonVariant::Stepper => (52., 52., 2., 36., theme::SURFACE, theme::TEXT),
             MenuButtonVariant::Primary => (360., 64., 0., 32., theme::ACCENT, theme::BG),
             MenuButtonVariant::Secondary => {
                 (360., 48., 0., 24., theme::SURFACE_ALT, theme::TEXT_MUTED)
             }
-        };
-        let radius = match props.variant {
-            MenuButtonVariant::Round => theme::RADIUS_FULL,
-            _ => theme::RADIUS_MD,
         };
         let palette = theme::menu_palette(bg);
         bsn! {
@@ -58,7 +54,6 @@ impl MenuButton {
                 width: px(width),
                 height: px(height),
                 border: UiRect::all(px(border)),
-                border_radius: BorderRadius::all(radius),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
             }

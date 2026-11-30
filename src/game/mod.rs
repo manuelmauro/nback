@@ -130,7 +130,7 @@ fn setup_game(
 fn wall(x: f32, y: f32, width: f32, height: f32) -> impl Scene {
     bsn! {
         Sprite {
-            color: config::WALL_COLOR,
+            color: theme::WALL,
             custom_size: { Some(Vec2::new(width, height)) },
         }
         Transform::from_xyz(x, y, 0.)
@@ -188,7 +188,6 @@ impl PauseButton {
                 border: UiRect::all(theme::STROKE_SM),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
-                border_radius: BorderRadius::all(theme::RADIUS_MD),
             }
             BackgroundColor({ palette.idle_bg })
             BorderColor::all({ palette.idle_border })
@@ -220,7 +219,6 @@ fn spawn_pause_overlay(mut commands: Commands) {
                 row_gap: theme::SP_LG,
                 min_width: px(300),
                 border: UiRect::all(theme::STROKE_MD),
-                border_radius: BorderRadius::all(theme::RADIUS_LG),
             }
             BackgroundColor(theme::SURFACE)
             BorderColor::all(theme::BORDER)

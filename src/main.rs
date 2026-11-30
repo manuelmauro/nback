@@ -4,17 +4,27 @@ use bevy_asset_loader::loading_state::{
 };
 use bevy_embedded_assets::EmbeddedAssetPlugin;
 use bevy_kira_audio::AudioPlugin;
+
+mod asset;
+mod config;
 #[cfg(feature = "debug")]
-use nback::debug::DebugPlugin;
-use nback::{
+mod debug;
+mod game;
+mod menu;
+mod persistence;
+mod splash;
+mod state;
+mod theme;
+
+#[cfg(feature = "debug")]
+use crate::debug::DebugPlugin;
+use crate::{
     asset::AudioAssets,
-    config,
     game::GamePlugin,
     menu::MenuPlugin,
     persistence::{Database, PersistencePlugin},
     splash::SplashPlugin,
     state::AppState,
-    theme,
 };
 
 fn main() {

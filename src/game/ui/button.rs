@@ -16,10 +16,10 @@ use crate::{
 #[derive(Clone, Default)]
 pub enum ButtonAction {
     #[default]
-    SamePosition,
-    SameColor,
-    SameShape,
-    SameSound,
+    Position,
+    Color,
+    Shape,
+    Sound,
 }
 
 /// Answer button used in the in-game action row.
@@ -47,7 +47,6 @@ impl AnswerButton {
                 border: UiRect::all(theme::STROKE_SM),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
-                border_radius: BorderRadius::all(theme::RADIUS_MD),
             }
             BackgroundColor({ theme::BUTTON_GAME.idle_bg })
             BorderColor::all({ theme::BUTTON_GAME.idle_border })
@@ -83,10 +82,10 @@ fn on_answer_button(
         return;
     };
     match button.action {
-        ButtonAction::SamePosition => answer.position = true,
-        ButtonAction::SameColor => answer.color = true,
-        ButtonAction::SameShape => answer.shape = true,
-        ButtonAction::SameSound => answer.sound = true,
+        ButtonAction::Position => answer.position = true,
+        ButtonAction::Color => answer.color = true,
+        ButtonAction::Shape => answer.shape = true,
+        ButtonAction::Sound => answer.sound = true,
     }
 }
 

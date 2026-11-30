@@ -7,10 +7,6 @@ pub struct Round {
 }
 
 impl Round {
-    pub fn with_total(total: usize) -> Self {
-        Round { total, ..default() }
-    }
-
     pub fn is_last(&self) -> bool {
         self.current >= self.total
     }

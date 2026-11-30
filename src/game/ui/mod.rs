@@ -56,7 +56,6 @@ pub fn game_ui(mut commands: Commands, settings: Res<GameSettings>) {
                 height: px(8),
                 margin: UiRect::vertical(theme::SP_SM),
                 border: UiRect::all(theme::STROKE_SM),
-                border_radius: BorderRadius::all(theme::RADIUS_FULL),
             }
             BackgroundColor(theme::TIMER_TRACK)
             BorderColor::all(theme::BORDER)
@@ -64,7 +63,6 @@ pub fn game_ui(mut commands: Commands, settings: Res<GameSettings>) {
                 Node {
                     width: percent(0),
                     height: percent(100),
-                    border_radius: BorderRadius::all(theme::RADIUS_FULL),
                 }
                 BackgroundColor(theme::TIMER_FILL)
                 TimerBar
@@ -82,25 +80,25 @@ pub fn game_ui(mut commands: Commands, settings: Res<GameSettings>) {
             Children [
                 @AnswerButton {
                     @label: "Pos (A)",
-                    action: ButtonAction::SamePosition,
+                    action: ButtonAction::Position,
                     shortcut: { Some(KeyCode::KeyA) },
                 }
                 --
                 @AnswerButton {
                     @label: "Col (S)",
-                    action: ButtonAction::SameColor,
+                    action: ButtonAction::Color,
                     shortcut: { Some(KeyCode::KeyS) },
                 }
                 --
                 @AnswerButton {
                     @label: "Shp (D)",
-                    action: ButtonAction::SameShape,
+                    action: ButtonAction::Shape,
                     shortcut: { Some(KeyCode::KeyD) },
                 }
                 --
                 @AnswerButton {
                     @label: "Snd (F)",
-                    action: ButtonAction::SameSound,
+                    action: ButtonAction::Sound,
                     shortcut: { Some(KeyCode::KeyF) },
                 }
             ]
