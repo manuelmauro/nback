@@ -4,27 +4,17 @@ use bevy::{
     ui_widgets::{ActivateOnPress, Checkbox, ValueChange},
 };
 
-use crate::{game::settings::GameSettings, theme};
-
-/// Which settings field a [`CueCheckbox`] controls.
-#[derive(Clone, Default)]
-pub enum CheckboxAction {
-    #[default]
-    Position,
-    Color,
-    Shape,
-    Sound,
-}
+use crate::{nback::Channel, settings::GameSettings, theme};
 
 /// Marker for the inner check indicator node.
 #[derive(Component, Clone, Default)]
 pub struct CheckMark;
 
-/// Checkbox toggling one cue type in the game settings.
+/// Checkbox toggling one stimulus channel in the game settings.
 #[derive(SceneComponent, Clone, Default)]
 #[scene(CueCheckboxProps)]
 pub struct CueCheckbox {
-    pub cue: CheckboxAction,
+    pub channel: Channel,
 }
 
 #[derive(Default)]
@@ -66,7 +56,7 @@ impl CueCheckbox {
 }
 
 /// Writes a toggled checkbox back to the game settings and updates its
-/// [`Checked`] state.
+/// [`Checked`] state. The last enabled channel can't be unchecked.
 fn on_checkbox_change(
     change: On<ValueChange<bool>>,
     checkboxes: Query<&CueCheckbox>,
@@ -77,12 +67,12 @@ fn on_checkbox_change(
         return;
     };
     let checked = change.value;
-    match checkbox.cue {
-        CheckboxAction::Position => settings.position = checked,
-        CheckboxAction::Color => settings.color = checked,
-        CheckboxAction::Shape => settings.shape = checked,
-        CheckboxAction::Sound => settings.sound = checked,
+    let mut channels = settings.channels;
+    channels.set(checkbox.channel, checked);
+    if channels.is_empty() {
+        return;
     }
+    settings.channels = channels;
     if checked {
         commands.entity(change.source).insert(Checked);
     } else {

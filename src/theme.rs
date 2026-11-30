@@ -42,6 +42,8 @@ pub const ACCENT_HOVER: Color = NEON_RED;
 pub const ACCENT_PRESS: Color = NEON_CYAN;
 
 pub const FOCUS_RING: Color = NEON_CYAN;
+/// Dims the screen behind modal cards.
+pub const OVERLAY: Color = Color::srgba(0.0, 0.0, 0.0, 0.6);
 
 pub const GAME_BTN: Color = SURFACE_ALT;
 pub const GAME_BTN_HOVER: Color = NEON_RED_DIM;
@@ -49,6 +51,8 @@ pub const GAME_BTN_PRESS: Color = NEON_RED;
 
 pub const TIMER_TRACK: Color = SURFACE_ALT;
 pub const TIMER_FILL: Color = NEON_RED;
+/// Timer fill near the end of a round.
+pub const TIMER_DANGER: Color = NEON_YELLOW;
 
 /// Fill colors of the color cue, one per stimulus value.
 pub const TILE_COLORS: [Color; 5] = [
@@ -182,6 +186,16 @@ pub fn button() -> impl Scene {
     }
 }
 
+/// A [`button`] styled by `palette`, starting in its idle colors.
+pub fn styled_button(palette: ButtonPalette) -> impl Scene {
+    bsn! {
+        @button()
+        BackgroundColor({ palette.idle_bg })
+        BorderColor::all({ palette.idle_border })
+        palette
+    }
+}
+
 /// A text node in the UI font.
 pub fn text(content: impl Into<String>, size: f32, color: Color) -> impl Scene {
     let content: String = content.into();
@@ -261,6 +275,18 @@ fn update_button_palettes(
         }
     }
 }
+
+// ── typography ──────────────────────────────────────────────────────
+
+pub const FONT_XS: f32 = 18.0;
+pub const FONT_SM: f32 = 20.0;
+pub const FONT_MD: f32 = 24.0;
+pub const FONT_LG: f32 = 28.0;
+pub const FONT_XL: f32 = 32.0;
+pub const FONT_2XL: f32 = 36.0;
+pub const FONT_3XL: f32 = 48.0;
+pub const FONT_4XL: f32 = 64.0;
+pub const FONT_5XL: f32 = 72.0;
 
 // ── spacing ─────────────────────────────────────────────────────────
 

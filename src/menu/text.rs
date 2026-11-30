@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::game::settings::GameSettings;
+use crate::settings::GameSettings;
 
 #[derive(Component, Clone, Default)]
 pub struct NBackText;

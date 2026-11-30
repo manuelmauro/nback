@@ -17,7 +17,7 @@ impl Plugin for MenuPlugin {
             Update,
             nback_text_system
                 .run_if(in_state(AppState::Menu))
-                .run_if(resource_changed::<crate::game::settings::GameSettings>),
+                .run_if(resource_changed::<crate::settings::GameSettings>),
         );
     }
 }

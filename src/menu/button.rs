@@ -1,6 +1,6 @@
 use bevy::{prelude::*, ui_widgets::Activate};
 
-use crate::{game::settings::GameSettings, state::AppState, theme};
+use crate::{settings::GameSettings, state::AppState, theme};
 
 #[derive(Clone, Default)]
 pub enum MenuButtonAction {
@@ -40,11 +40,18 @@ impl MenuButton {
     fn scene(props: MenuButtonProps) -> impl Scene {
         let label = props.label;
         let (width, height, border, font_size, bg, text) = match props.variant {
-            MenuButtonVariant::Stepper => (52., 52., 2., 36., theme::SURFACE, theme::TEXT),
-            MenuButtonVariant::Primary => (360., 64., 0., 32., theme::ACCENT, theme::BG),
-            MenuButtonVariant::Secondary => {
-                (360., 48., 0., 24., theme::SURFACE_ALT, theme::TEXT_MUTED)
+            MenuButtonVariant::Stepper => {
+                (52., 52., 2., theme::FONT_2XL, theme::SURFACE, theme::TEXT)
             }
+            MenuButtonVariant::Primary => (360., 64., 0., theme::FONT_XL, theme::ACCENT, theme::BG),
+            MenuButtonVariant::Secondary => (
+                360.,
+                48.,
+                0.,
+                theme::FONT_MD,
+                theme::SURFACE_ALT,
+                theme::TEXT_MUTED,
+            ),
         };
         let palette = theme::menu_palette(bg);
         bsn! {
@@ -84,12 +91,12 @@ fn on_menu_button(
             exit.write(AppExit::Success);
         }
         MenuButtonAction::IncreaseN => {
-            settings.n += 1;
-            settings.set_rounds_from_n();
+            let n = settings.n + 1;
+            settings.set_n(n);
         }
         MenuButtonAction::DecreaseN => {
-            settings.n = settings.n.saturating_sub(1).max(1);
-            settings.set_rounds_from_n();
+            let n = settings.n.saturating_sub(1);
+            settings.set_n(n);
         }
     }
 }

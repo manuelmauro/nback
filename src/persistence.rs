@@ -6,8 +6,9 @@ use bevy::prelude::*;
 #[cfg(not(target_arch = "wasm32"))]
 use rusqlite::Connection;
 
-use crate::game::{
-    score::{ScoreHistory, ScoreRecord},
+use crate::{
+    history::{GameFinished, ScoreHistory, ScoreRecord},
+    nback::Channel,
     settings::GameSettings,
 };
 
@@ -92,15 +93,17 @@ impl Database {
     pub fn load_settings(&self) -> GameSettings {
         let conn = self.conn.lock().expect("db lock poisoned");
         conn.query_row("SELECT * FROM settings WHERE id = 1", [], |row| {
-            Ok(GameSettings {
+            let mut settings = GameSettings {
                 n: row.get::<_, usize>("n")?,
-                rounds: row.get::<_, usize>("rounds")?,
                 round_time: row.get::<_, f32>("round_time")?,
-                position: row.get::<_, bool>("position")?,
-                color: row.get::<_, bool>("color")?,
-                shape: row.get::<_, bool>("shape")?,
-                sound: row.get::<_, bool>("sound")?,
-            })
+                ..default()
+            };
+            for channel in Channel::ALL {
+                settings
+                    .channels
+                    .set(channel, row.get::<_, bool>(column(channel))?);
+            }
+            Ok(settings.sanitized())
         })
         .unwrap_or_default()
     }
@@ -113,12 +116,12 @@ impl Database {
                  WHERE id = 1",
             rusqlite::params![
                 s.n,
-                s.rounds,
+                s.rounds(),
                 s.round_time,
-                s.position,
-                s.color,
-                s.shape,
-                s.sound,
+                s.channels.contains(Channel::Position),
+                s.channels.contains(Channel::Color),
+                s.channels.contains(Channel::Shape),
+                s.channels.contains(Channel::Sound),
             ],
         )
         .expect("failed to save settings");
@@ -205,6 +208,16 @@ impl Database {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+fn column(channel: Channel) -> &'static str {
+    match channel {
+        Channel::Position => "position",
+        Channel::Color => "color",
+        Channel::Shape => "shape",
+        Channel::Sound => "sound",
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn db_path() -> PathBuf {
     dirs::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
@@ -226,7 +239,7 @@ pub struct PersistencePlugin;
 
 impl Plugin for PersistencePlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(
+        app.add_observer(record_game).add_systems(
             PostUpdate,
             save_settings.run_if(resource_changed::<GameSettings>),
         );
@@ -237,4 +250,10 @@ impl Plugin for PersistencePlugin {
 fn save_settings(db: Res<Database>, settings: Res<GameSettings>) {
     db.save_settings(&settings);
     info!("settings saved");
+}
+
+/// Stores a finished game and refreshes the history shown in the menu.
+fn record_game(finished: On<GameFinished>, db: Res<Database>, mut history: ResMut<ScoreHistory>) {
+    db.insert_score(&finished.record);
+    *history = db.load_scores();
 }

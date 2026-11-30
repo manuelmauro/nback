@@ -57,10 +57,6 @@ impl ChannelSet {
         self == Self::EMPTY
     }
 
-    pub fn len(self) -> usize {
-        self.0.iter().filter(|&&b| b).count()
-    }
-
     /// The channels in this set, in [`Channel::ALL`] order.
     pub fn iter(self) -> impl Iterator<Item = Channel> {
         Channel::ALL.into_iter().filter(move |&c| self.contains(c))
@@ -94,7 +90,7 @@ mod tests {
         assert!(set.is_empty());
         set.insert(Channel::Shape);
         set.insert(Channel::Position);
-        assert_eq!(set.len(), 2);
+        assert_eq!(set.iter().count(), 2);
         assert!(set.contains(Channel::Shape) && !set.contains(Channel::Color));
         assert_eq!(
             set.iter().collect::<Vec<_>>(),
@@ -102,6 +98,6 @@ mod tests {
         );
         set.set(Channel::Shape, false);
         assert_eq!(set, [Channel::Position].into_iter().collect());
-        assert_eq!(ChannelSet::ALL.len(), 4);
+        assert_eq!(ChannelSet::ALL.iter().count(), 4);
     }
 }

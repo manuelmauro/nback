@@ -101,10 +101,6 @@ impl NBackSession {
         self.score
     }
 
-    pub fn is_finished(&self) -> bool {
-        self.finished
-    }
-
     /// Whether round `round` repeats round `round - n` on `channel`.
     pub fn is_match(&self, round: usize, channel: Channel) -> bool {
         round >= self.config.n
@@ -192,7 +188,7 @@ mod tests {
     use rand::{SeedableRng, rngs::StdRng};
 
     use super::*;
-    use crate::nback::{Hue, Letter, Position, Shape, rounds_for};
+    use crate::nback::{Letter, Position, Shape, rounds_for, stimulus::Hue};
 
     fn config(n: usize, rounds: usize) -> SessionConfig {
         SessionConfig {
@@ -407,7 +403,7 @@ mod tests {
         assert!(matches!(session.advance(&mut rng), Step::Next(_)));
         let first = session.advance(&mut rng);
         assert!(matches!(first, Step::Finished(_)));
-        assert!(session.is_finished());
+        assert!(session.finished);
         assert!(!session.answer(Channel::Position));
         assert_eq!(session.advance(&mut rng), first);
     }

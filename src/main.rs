@@ -10,10 +10,11 @@ mod config;
 #[cfg(feature = "debug")]
 mod debug;
 mod game;
+mod history;
 mod menu;
-#[allow(dead_code, unused_imports)] // wired into the game in the next commit
 mod nback;
 mod persistence;
+mod settings;
 mod splash;
 mod state;
 mod theme;

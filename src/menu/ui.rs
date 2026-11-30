@@ -5,14 +5,12 @@ use bevy::{
 };
 
 use crate::{
-    game::{score::ScoreHistory, settings::GameSettings},
-    state::AppState,
-    theme,
+    history::ScoreHistory, nback::Channel, settings::GameSettings, state::AppState, theme,
 };
 
 use super::{
     button::{MenuButton, MenuButtonAction, MenuButtonVariant},
-    checkbox::{CheckboxAction, CueCheckbox},
+    checkbox::CueCheckbox,
     text::NBackText,
 };
 
@@ -78,7 +76,7 @@ pub fn menu_ui(
                 justify_content: JustifyContent::Center,
                 padding: UiRect::vertical(theme::SP_LG),
             }
-            Children [ @theme::text("Dual-N-Back", 72., theme::ACCENT) ]
+            Children [ @theme::text("Dual-N-Back", theme::FONT_5XL, theme::ACCENT) ]
             --
             // N selector section
             @card(n_selector_row(settings.n))
@@ -136,7 +134,7 @@ fn n_selector_row(n: usize) -> impl Scene {
                 justify_content: JustifyContent::Center,
             }
             Children [
-                @theme::text(n_back, 48., theme::TEXT)
+                @theme::text(n_back, theme::FONT_3XL, theme::TEXT)
                 NBackText
             ]
             --
@@ -146,12 +144,18 @@ fn n_selector_row(n: usize) -> impl Scene {
 }
 
 fn cue_grid(settings: &GameSettings) -> impl Scene {
-    let (position, color, shape, sound) = (
-        settings.position,
-        settings.color,
-        settings.shape,
-        settings.sound,
-    );
+    // Grid cells: checkbox and label for every channel.
+    let rows: Vec<Box<dyn SceneList>> = Channel::ALL
+        .into_iter()
+        .map(|channel| {
+            let checked = settings.channels.contains(channel);
+            Box::new(bsn_list! {
+                @CueCheckbox { @checked: checked, channel: { channel } }
+                --
+                @cue_label(channel.label())
+            }) as Box<dyn SceneList>
+        })
+        .collect();
     bsn! {
         Node {
             display: Display::Grid,
@@ -159,29 +163,13 @@ fn cue_grid(settings: &GameSettings) -> impl Scene {
             row_gap: theme::SP_MD,
             column_gap: theme::SP_LG,
         }
-        Children [
-            @CueCheckbox { @checked: position, cue: CheckboxAction::Position }
-            --
-            @cue_label("Position")
-            --
-            @CueCheckbox { @checked: color, cue: CheckboxAction::Color }
-            --
-            @cue_label("Color")
-            --
-            @CueCheckbox { @checked: shape, cue: CheckboxAction::Shape }
-            --
-            @cue_label("Shape")
-            --
-            @CueCheckbox { @checked: sound, cue: CheckboxAction::Sound }
-            --
-            @cue_label("Sound")
-        ]
+        Children [ {rows} ]
     }
 }
 
 fn cue_label(label: &'static str) -> impl Scene {
     bsn! {
-        @theme::text(label, 28., theme::TEXT)
+        @theme::text(label, theme::FONT_LG, theme::TEXT)
         Node { align_self: AlignSelf::Center }
     }
 }
@@ -227,7 +215,7 @@ fn pagination(total_pages: usize) -> impl Scene {
         Children [
             @PageButton { @label: "‹", action: PageAction::Prev }
             --
-            @theme::text(info, 20., theme::TEXT_MUTED)
+            @theme::text(info, theme::FONT_SM, theme::TEXT_MUTED)
             PageInfoText
             --
             @PageButton { @label: "›", action: PageAction::Next }
@@ -260,7 +248,7 @@ impl PageButton {
                 align_items: AlignItems::Center,
             }
             BackgroundColor(theme::SURFACE)
-            Children [ @theme::text(label, 28., theme::TEXT) ]
+            Children [ @theme::text(label, theme::FONT_LG, theme::TEXT) ]
         }
     }
 }
@@ -268,7 +256,12 @@ impl PageButton {
 /// Header row followed by the score rows for `page`.
 fn score_rows(scores: &ScoreHistory, page: usize) -> impl SceneList {
     let header = ["N", "Time", "Score", "Date"].map(String::from);
-    let mut rows = vec![table_row(header, Color::NONE, 22., theme::TEXT_MUTED)];
+    let mut rows = vec![table_row(
+        header,
+        Color::NONE,
+        theme::FONT_SM,
+        theme::TEXT_MUTED,
+    )];
 
     let start = page * SCORES_PER_PAGE;
     let page_scores = scores.0.iter().skip(start).take(SCORES_PER_PAGE);
@@ -290,7 +283,7 @@ fn score_rows(scores: &ScoreHistory, page: usize) -> impl SceneList {
             format!("{}%", score.f1_score_percent),
             date_short,
         ];
-        rows.push(table_row(cells, bg, 20., theme::TEXT));
+        rows.push(table_row(cells, bg, theme::FONT_SM, theme::TEXT));
     }
 
     rows
