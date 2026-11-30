@@ -11,6 +11,8 @@ mod config;
 mod debug;
 mod game;
 mod menu;
+#[allow(dead_code, unused_imports)] // wired into the game in the next commit
+mod nback;
 mod persistence;
 mod splash;
 mod state;
