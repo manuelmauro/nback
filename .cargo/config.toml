@@ -18,3 +18,8 @@ rustflags = [
     "-Zshare-generics=n", # (Nightly)
     "-Zthreads=0",        # (Nightly) Use improved multithreading with the recommended amount of threads.
 ]
+
+# bevy_embedded_assets looks for `assets/` next to the `target` directory,
+# which fails with a custom target dir; point it at the folder explicitly.
+[env]
+BEVY_ASSET_PATH = { value = "assets", relative = true }

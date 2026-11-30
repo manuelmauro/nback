@@ -77,12 +77,21 @@ install-wasm-bindgen:
 
 # Build the browser version into target/web and zip it for itch.io
 web:
-    cargo build --release --target wasm32-unknown-unknown
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo build --profile wasm-release --target wasm32-unknown-unknown
     rm -rf target/web target/nback-web.zip
-    wasm-bindgen --target web --no-typescript --out-dir target/web --out-name nback target/wasm32-unknown-unknown/release/nback.wasm
+    wasm-bindgen --target web --no-typescript --remove-name-section \
+        --out-dir target/web --out-name nback \
+        target/wasm32-unknown-unknown/wasm-release/nback.wasm
+    if command -v wasm-opt >/dev/null; then
+        wasm-opt -Oz --all-features -o target/web/nback_bg.wasm target/web/nback_bg.wasm
+    else
+        echo "wasm-opt (binaryen) not found, skipping the extra size pass"
+    fi
     cp wasm/index.html wasm/restart-audio-context.js target/web/
-    cd target/web && zip -qr ../nback-web.zip .
-    @ls -lh target/nback-web.zip
+    (cd target/web && zip -qr ../nback-web.zip .)
+    ls -lh target/web/nback_bg.wasm target/nback-web.zip
 
 # Build the browser version and serve it on http://localhost:8000
 web-serve: web
