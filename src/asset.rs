@@ -5,11 +5,14 @@ use bevy_kira_audio::AudioSource;
 use crate::nback::Letter;
 
 /// Loaded before the menu so it never appears without text. The UI refers
-/// to the font by path (`theme::FONT`); this handle keeps it loaded.
+/// to the fonts by path (`theme::FONT`, `theme::FONT_DISPLAY`); these handles
+/// keep them loaded.
 #[derive(AssetCollection, Resource)]
 pub struct UiAssets {
-    #[asset(path = "embedded://fonts/FiraSans-Bold.ttf")]
-    _font: Handle<Font>,
+    #[asset(path = "embedded://fonts/Rajdhani-SemiBold.ttf")]
+    _body: Handle<Font>,
+    #[asset(path = "embedded://fonts/Rajdhani-Bold.ttf")]
+    _display: Handle<Font>,
 }
 
 #[derive(AssetCollection, Resource)]

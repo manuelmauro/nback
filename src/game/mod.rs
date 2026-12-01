@@ -4,18 +4,21 @@
 //! the session, the cue timer ticks, a finished round is resolved by the
 //! core (which yields the next cue or the game result), and the result is
 //! presented. Presentation is event driven: [`session::CueShown`] updates
-//! the tile and HUD, [`crate::history::GameFinished`] is persisted.
+//! the tile (see [`crate::space`]), the HUD and plays the letter;
+//! [`crate::history::GameFinished`] is persisted.
 
 use bevy::prelude::*;
+use bevy_kira_audio::prelude::*;
 
-use crate::{config, settings::GameSettings, state::AppState, theme};
+use crate::{
+    asset::AudioAssets, nback::Channel, settings::GameSettings, space::Tile, state::AppState,
+};
 
 mod answer;
 mod hud;
 mod pause;
 pub mod phase;
 pub mod session;
-mod tile;
 
 use self::{phase::GamePhase, session::CueShown};
 
@@ -50,26 +53,24 @@ impl Plugin for GamePlugin {
             )
             .add_plugins((
                 session::SessionPlugin,
-                tile::TilePlugin,
                 hud::HudPlugin,
                 answer::AnswerPlugin,
                 pause::PausePlugin,
             ))
-            .add_systems(OnEnter(AppState::Game), setup_game);
+            .add_systems(OnEnter(AppState::Game), setup_game)
+            .add_observer(play_letter);
     }
 }
 
-/// Spawns the arena, the tile and the session, and shows the first cue.
+/// Spawns the session and shows its first cue on the tile.
 fn setup_game(
     mut commands: Commands,
     settings: Res<GameSettings>,
-    material: Res<tile::TileMaterial>,
+    tile: Single<Entity, With<Tile>>,
 ) {
-    commands.spawn_scene_list(arena());
-    let tile = commands.spawn_scene(tile::tile(&material)).id();
     let session = session::Session::new(&settings, &mut rand::rng());
     let first_cue = CueShown {
-        entity: tile,
+        entity: *tile,
         cue: session.game.current_cue(),
         channels: session.game.channels(),
     };
@@ -77,30 +78,9 @@ fn setup_game(
     commands.trigger(first_cue);
 }
 
-/// The four walls framing the grid.
-fn arena() -> impl SceneList {
-    let half = config::ARENA_SIZE / 2.0;
-    let length = config::ARENA_SIZE + config::WALL_THICKNESS;
-    let vertical = Vec2::new(config::WALL_THICKNESS, length);
-    let horizontal = Vec2::new(length, config::WALL_THICKNESS);
-    [
-        (Vec2::new(-half, 0.0), vertical),
-        (Vec2::new(half, 0.0), vertical),
-        (Vec2::new(0.0, -half), horizontal),
-        (Vec2::new(0.0, half), horizontal),
-    ]
-    .map(|(center, size)| wall(center, size))
-    .into_iter()
-    .collect::<Vec<_>>()
-}
-
-fn wall(center: Vec2, size: Vec2) -> impl Scene {
-    bsn! {
-        Sprite {
-            color: theme::WALL,
-            custom_size: { Some(size) },
-        }
-        Transform::from_translation({ center.extend(0.0) })
-        DespawnOnExit::<AppState>(AppState::Game)
+/// Speaks the cue's letter when the sound channel is on.
+fn play_letter(cue_shown: On<CueShown>, audio: Res<Audio>, sounds: Res<AudioAssets>) {
+    if cue_shown.channels.contains(Channel::Sound) {
+        audio.play(sounds.letter(cue_shown.cue.letter));
     }
 }

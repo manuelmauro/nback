@@ -30,7 +30,7 @@ struct RoundText;
 struct TimerBar;
 
 fn spawn_hud(mut commands: Commands, settings: Res<GameSettings>) {
-    let n_back = format!("{}-Back", settings.n);
+    let n_back = format!("{}-BACK", settings.n);
     let round = round_label(1, settings.rounds());
     let answer_buttons: Vec<_> = settings.channels.iter().map(answer_button).collect();
 
@@ -41,47 +41,60 @@ fn spawn_hud(mut commands: Commands, settings: Res<GameSettings>) {
             width: percent(100),
             height: percent(100),
             flex_direction: FlexDirection::Column,
-            padding: UiRect::all(theme::SP_MD),
+            padding: UiRect::new(theme::SP_LG, theme::SP_LG, theme::SP_XL, theme::SP_LG),
         }
         Children [
             // Top bar: level and round counter
             Node {
                 flex_direction: FlexDirection::Row,
                 justify_content: JustifyContent::SpaceBetween,
+                align_items: AlignItems::FlexEnd,
                 width: percent(100),
             }
             Children [
-                @theme::text(n_back, theme::FONT_2XL, theme::TEXT_ACCENT)
+                Node { flex_direction: FlexDirection::Column }
+                Children [
+                    @theme::caption("LEVEL")
+                    --
+                    @theme::display(n_back, theme::FONT_2XL, theme::VIOLET)
+                ]
                 --
-                @theme::text(round, theme::FONT_2XL, theme::TEXT)
-                RoundText
+                Node {
+                    flex_direction: FlexDirection::Column,
+                    align_items: AlignItems::FlexEnd,
+                }
+                Children [
+                    @theme::caption("ROUND")
+                    --
+                    @theme::display(round, theme::FONT_2XL, theme::TEXT)
+                    RoundText
+                ]
             ]
             --
             // Timer progress bar
             Node {
                 width: percent(100),
-                height: px(8),
+                height: px(4),
                 margin: UiRect::vertical(theme::SP_SM),
-                border: UiRect::all(theme::STROKE_SM),
             }
             BackgroundColor(theme::TIMER_TRACK)
-            BorderColor::all(theme::BORDER)
             Children [
                 Node {
                     width: percent(0),
                     height: percent(100),
                 }
                 BackgroundColor(theme::TIMER_FILL)
+                BoxShadow::new(theme::GLOW_VIOLET, px(0), px(0), px(0), px(12))
                 TimerBar
             ]
             --
-            // Spacer
+            // Spacer: the board floats here
             Node { flex_grow: 1. }
             --
             // One answer button per enabled channel
             Node {
                 flex_direction: FlexDirection::Row,
-                column_gap: theme::SP_SM,
+                column_gap: px(10),
                 width: percent(100),
             }
             Children [ {answer_buttons} ]
@@ -106,14 +119,20 @@ fn update_round_text(
 
 fn update_timer_bar(
     session: Single<&Session>,
-    bar: Single<(&mut Node, &mut BackgroundColor), With<TimerBar>>,
+    bar: Single<(&mut Node, &mut BackgroundColor, &mut BoxShadow), With<TimerBar>>,
 ) {
     let fraction = session.timer.fraction();
-    let (mut node, mut color) = bar.into_inner();
+    let (mut node, mut color, mut shadow) = bar.into_inner();
     node.width = percent(fraction * 100.0);
-    color.set_if_neq(BackgroundColor(if fraction < TIMER_DANGER_FRACTION {
-        theme::TIMER_FILL
+    let (fill, glow) = if fraction < TIMER_DANGER_FRACTION {
+        (theme::TIMER_FILL, theme::GLOW_VIOLET)
     } else {
-        theme::TIMER_DANGER
-    }));
+        (theme::TIMER_DANGER, theme::GLOW_MAGENTA)
+    };
+    color.set_if_neq(BackgroundColor(fill));
+    if let Some(style) = shadow.0.first_mut()
+        && style.color != glow
+    {
+        style.color = glow;
+    }
 }

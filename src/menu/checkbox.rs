@@ -6,11 +6,12 @@ use bevy::{
 
 use crate::{nback::Channel, settings::GameSettings, theme};
 
-/// Marker for the inner check indicator node.
+/// Marker for the check indicator inside a toggle.
 #[derive(Component, Clone, Default)]
 pub struct CheckMark;
 
-/// Checkbox toggling one stimulus channel in the game settings.
+/// A row toggling one stimulus channel in the game settings: a check box
+/// and the channel's name, lit mint while the channel is on.
 #[derive(SceneComponent, Clone, Default)]
 #[scene(CueCheckboxProps)]
 pub struct CueCheckbox {
@@ -20,14 +21,19 @@ pub struct CueCheckbox {
 #[derive(Default)]
 pub struct CueCheckboxProps {
     pub checked: bool,
+    pub label: String,
 }
 
 impl CueCheckbox {
     fn scene(props: CueCheckboxProps) -> impl Scene {
-        let (bg, mark_color) = checkbox_colors(props.checked);
+        let skin = toggle_skin(props.checked);
+        let (box_edge, mark) = mark_colors(props.checked);
         let checked = props.checked.then_some(bsn! { Checked });
+        let label = props.label;
+        let text = skin.idle.text;
         bsn! {
             @theme::interactive()
+            @theme::skinned(skin)
             Checkbox
             ActivateOnPress
             @{checked}
@@ -35,21 +41,28 @@ impl CueCheckbox {
             on(on_checked_insert)
             on(on_checked_remove)
             Node {
-                width: px(36),
-                height: px(36),
-                border: UiRect::all(px(2)),
-                justify_content: JustifyContent::Center,
+                height: px(52),
+                padding: UiRect::horizontal(px(16)),
+                column_gap: px(14),
+                border: UiRect::new(px(3), px(1), px(1), px(1)),
                 align_items: AlignItems::Center,
             }
-            BorderColor::all(theme::BORDER)
-            BackgroundColor(bg)
             Children [
                 Node {
-                    width: px(16),
-                    height: px(16),
+                    width: px(20),
+                    height: px(20),
+                    border: UiRect::all(px(1)),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
                 }
-                BackgroundColor(mark_color)
-                CheckMark
+                BorderColor::all(box_edge)
+                Children [
+                    Node { width: px(10), height: px(10) }
+                    BackgroundColor(mark)
+                    CheckMark
+                ]
+                --
+                @theme::display(label, theme::FONT_MD, text)
             ]
         }
     }
@@ -80,39 +93,55 @@ fn on_checkbox_change(
     }
 }
 
-fn on_checked_insert(insert: On<Insert<Checked>>, mut colors: CheckboxColors) {
-    colors.apply(insert.entity, true);
+fn on_checked_insert(insert: On<Insert<Checked>>, mut toggles: Toggles) {
+    toggles.apply(insert.entity, true);
 }
 
-fn on_checked_remove(remove: On<Remove<Checked>>, mut colors: CheckboxColors) {
-    colors.apply(remove.entity, false);
+fn on_checked_remove(remove: On<Remove<Checked>>, mut toggles: Toggles) {
+    toggles.apply(remove.entity, false);
 }
 
-/// Background and check-mark colors for a checkbox in either state.
-fn checkbox_colors(checked: bool) -> (Color, Color) {
+fn toggle_skin(checked: bool) -> theme::Skin {
     if checked {
-        (theme::ACCENT, theme::BG)
+        theme::TOGGLE_ON
     } else {
-        (theme::SURFACE, Color::NONE)
+        theme::TOGGLE_OFF
+    }
+}
+
+/// Frame of the check box and fill of its mark.
+fn mark_colors(checked: bool) -> (Color, Color) {
+    if checked {
+        (theme::MINT, theme::MINT)
+    } else {
+        (theme::VIOLET_DIM, Color::NONE)
     }
 }
 
 #[derive(bevy::ecs::system::SystemParam)]
-struct CheckboxColors<'w, 's> {
-    boxes: Query<'w, 's, (&'static mut BackgroundColor, &'static Children), With<Checkbox>>,
-    marks: Query<'w, 's, &'static mut BackgroundColor, (With<CheckMark>, Without<Checkbox>)>,
+struct Toggles<'w, 's> {
+    toggles: Query<'w, 's, (&'static mut theme::Skin, &'static Children), With<Checkbox>>,
+    boxes: Query<'w, 's, (&'static mut BorderColor, &'static Children), Without<Checkbox>>,
+    marks: Query<'w, 's, &'static mut BackgroundColor, With<CheckMark>>,
 }
 
-impl CheckboxColors<'_, '_> {
+impl Toggles<'_, '_> {
+    /// Restyles a toggle for its new state; the skin eases the row over.
     fn apply(&mut self, entity: Entity, checked: bool) {
-        let (fill, mark) = checkbox_colors(checked);
-        let Ok((mut bg, children)) = self.boxes.get_mut(entity) else {
+        let Ok((mut skin, children)) = self.toggles.get_mut(entity) else {
             return;
         };
-        bg.0 = fill;
+        *skin = toggle_skin(checked);
+        let (edge, mark) = mark_colors(checked);
         for child in children.iter() {
-            if let Ok(mut mark_bg) = self.marks.get_mut(child) {
-                mark_bg.0 = mark;
+            let Ok((mut border, marks)) = self.boxes.get_mut(child) else {
+                continue;
+            };
+            *border = BorderColor::all(edge);
+            for mark_entity in marks.iter() {
+                if let Ok(mut bg) = self.marks.get_mut(mark_entity) {
+                    bg.0 = mark;
+                }
             }
         }
     }

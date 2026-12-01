@@ -69,13 +69,15 @@ hooks that run `just ci` before every commit and check that commit messages
 follow [Conventional Commits] (`type(scope): description`).
 
 The n-back rules live in `src/nback/` as plain Rust with unit tests; the
-Bevy systems in `src/game/` only time rounds and present cues.
+Bevy systems in `src/game/` only time rounds and present cues. The 3D scene
+behind every screen (the floating board, stars, nebulae, bloom) is in
+`src/space/`, and the UI's palette and animated widget skins in `src/theme.rs`.
 
 ## License
 
 The code is available under the GPL-3.0 ([COPYING](COPYING)); see also
-[LICENSE](LICENSE). The Fira Sans font is under the SIL Open Font License
-([assets/fonts/FiraSans-LICENSE](assets/fonts/FiraSans-LICENSE)).
+[LICENSE](LICENSE). The Rajdhani font is under the SIL Open Font License
+([assets/fonts/Rajdhani-OFL.txt](assets/fonts/Rajdhani-OFL.txt)).
 
 [Dual-N-Back]: https://en.wikipedia.org/wiki/N-back
 [Rust]: https://www.rust-lang.org/
