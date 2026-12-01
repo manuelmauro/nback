@@ -66,6 +66,15 @@ impl Framing {
         size: 0.24,
     };
 
+    /// Behind "How to play": high on the screen like the menu, larger and
+    /// turned less, so the demonstration reads.
+    const TUTORIAL: Framing = Framing {
+        pitch: 0.55,
+        sway: 0.15,
+        center: 0.5,
+        size: 0.27,
+    };
+
     /// During a game: centered, large, gently tilted so it reads as a
     /// floating slab rather than a flat picture.
     const GAME: Framing = Framing {
@@ -78,6 +87,7 @@ impl Framing {
     fn for_state(state: AppState) -> Framing {
         match state {
             AppState::AssetLoading | AppState::Menu => Framing::MENU,
+            AppState::Tutorial => Framing::TUTORIAL,
             AppState::Game => Framing::GAME,
         }
     }
