@@ -1,7 +1,8 @@
 # Dual-N-Back
 
 A [Dual-N-Back] working-memory trainer written in [Rust] with the [Bevy] game
-engine. It runs natively on desktop and in the browser.
+engine. It runs natively on desktop and in the browser: **[play it online]**,
+or install it from there as an app on Android.
 
 Each round shows a tile on a 3×3 grid and plays a spoken letter. Press the
 matching button when the current cue repeats the one shown **N rounds
@@ -62,8 +63,9 @@ just ci      # format, lint (native + wasm), test and build
 
 `just --list` shows all recipes. `cargo run` works too.
 
-The browser version is an installable web app: served over HTTPS from its
-own origin, Chrome on Android offers **Install app** in its menu, and the game
+The browser version is an installable web app, deployed to [GitHub Pages][play it online]
+on every push to `main` (`.github/workflows/pages.yaml`). Served over HTTPS
+from its own origin, Chrome on Android offers **Install app** in its menu, and the game
 then opens full screen from the home screen and starts offline from the last
 copy it loaded. The shell lives in `wasm/` (`manifest.webmanifest`, `sw.js`
 and `icons/`). Pages embedded in another site, such as itch.io's player, can't
@@ -87,6 +89,7 @@ The code is available under the GPL-3.0 ([COPYING](COPYING)); see also
 ([assets/fonts/Rajdhani-OFL.txt](assets/fonts/Rajdhani-OFL.txt)).
 
 [Dual-N-Back]: https://en.wikipedia.org/wiki/N-back
+[play it online]: https://manuelmauro.github.io/nback/
 [Rust]: https://www.rust-lang.org/
 [Bevy]: https://bevy.org/
 [rustup]: https://rustup.rs/
