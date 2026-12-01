@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 use bevy_asset_loader::asset_collection::AssetCollection;
-use bevy_kira_audio::AudioSource;
+use bevy_seedling::prelude::AudioSample;
 
 use crate::nback::Letter;
 
@@ -31,17 +31,17 @@ pub struct AudioAssets {
         ),
         collection(typed)
     )]
-    letters: Vec<Handle<AudioSource>>,
+    letters: Vec<Handle<AudioSample>>,
     #[asset(path = "embedded://audio/drift.ogg")]
-    drift: Handle<AudioSource>,
+    drift: Handle<AudioSample>,
 }
 
 impl AudioAssets {
-    pub fn letter(&self, letter: Letter) -> Handle<AudioSource> {
+    pub fn letter(&self, letter: Letter) -> Handle<AudioSample> {
         self.letters[letter.index()].clone()
     }
 
-    pub fn soundtrack(&self) -> Handle<AudioSource> {
+    pub fn soundtrack(&self) -> Handle<AudioSample> {
         self.drift.clone()
     }
 }

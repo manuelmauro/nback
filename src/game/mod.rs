@@ -8,7 +8,7 @@
 //! [`crate::history::GameFinished`] is persisted.
 
 use bevy::prelude::*;
-use bevy_kira_audio::prelude::*;
+use bevy_seedling::prelude::SamplePlayer;
 
 use crate::{
     asset::AudioAssets, nback::Channel, settings::GameSettings, space::Tile, state::AppState,
@@ -79,8 +79,10 @@ fn setup_game(
 }
 
 /// Speaks the cue's letter when the sound channel is on.
-fn play_letter(cue_shown: On<CueShown>, audio: Res<Audio>, sounds: Res<AudioAssets>) {
+fn play_letter(cue_shown: On<CueShown>, sounds: Res<AudioAssets>, mut commands: Commands) {
     if cue_shown.channels.contains(Channel::Sound) {
-        audio.play(sounds.letter(cue_shown.cue.letter));
+        // The default pool, routed to the sound effects bus; the player
+        // despawns when the clip ends.
+        commands.spawn(SamplePlayer::new(sounds.letter(cue_shown.cue.letter)));
     }
 }

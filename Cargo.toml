@@ -10,8 +10,7 @@ default = []
 debug = ["bevy_egui"]
 
 [dependencies]
-# Bevy's built-in audio is disabled: sound goes through bevy_kira_audio, and
-# both pull in different `cpal` versions whose wasm-bindgen exports collide.
+# Bevy's built-in audio is off: sound goes through bevy_seedling instead.
 # Rendering is `ui` plus the slice of `3d` the space scene uses (PBR, bloom,
 # vignette, tonemapping) without glTF, animation or anti-aliasing extras.
 bevy = { version = "0.20.1", default-features = false, features = [
@@ -31,9 +30,14 @@ bevy_egui = { version = "0.43.1", optional = true, default-features = false, fea
     "bevy_ui",
 ] }
 bevy_embedded_assets = "0.17.0"
-# Letters are WAV clips synthesized by scripts/synth-letters.sh; the
+# Audio on Firewheel through cpal: natively the OS's audio, in a browser Web
+# Audio. Letters are WAV clips synthesized by scripts/synth-letters.sh; the
 # soundtrack is an OGG rendered by tools/soundtrack.
-bevy_kira_audio = { version = "0.27.1", default-features = false, features = ["ogg", "wav"] }
+bevy_seedling = { version = "0.9.0", default-features = false, features = [
+    "cpal",
+    "wav",
+    "ogg",
+] }
 rand = "0.10.4"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

@@ -4,7 +4,11 @@ use bevy::{
     ui_widgets::Activate,
 };
 
-use crate::{state::AppState, theme};
+use crate::{
+    music::{Muted, music_toggle},
+    state::AppState,
+    theme,
+};
 
 use super::phase::GamePhase;
 
@@ -77,7 +81,7 @@ impl PauseButton {
     }
 }
 
-fn spawn_pause_overlay(mut commands: Commands) {
+fn spawn_pause_overlay(mut commands: Commands, muted: Res<Muted>) {
     commands.spawn_scene(bsn! {
         DespawnOnExit::<GamePhase>(GamePhase::Paused)
         Node {
@@ -107,6 +111,8 @@ fn spawn_pause_overlay(mut commands: Commands) {
                     action: PauseAction::Resume,
                 }
                 AutoFocus
+                --
+                @music_toggle(muted.0, 56.)
                 --
                 @PauseButton {
                     @label: "QUIT TO MENU",

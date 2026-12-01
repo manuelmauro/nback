@@ -41,6 +41,11 @@ impl ChannelSet {
     pub const ALL: ChannelSet = ChannelSet([true; 4]);
     pub const EMPTY: ChannelSet = ChannelSet([false; 4]);
 
+    /// A set from one flag per channel, in [`Channel::ALL`] order.
+    pub const fn from_flags(flags: [bool; 4]) -> ChannelSet {
+        ChannelSet(flags)
+    }
+
     pub const fn contains(self, channel: Channel) -> bool {
         self.0[channel.index()]
     }

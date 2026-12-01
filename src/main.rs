@@ -7,7 +7,6 @@ use bevy_asset_loader::loading_state::{
     LoadingState, LoadingStateAppExt, config::ConfigureLoadingState,
 };
 use bevy_embedded_assets::EmbeddedAssetPlugin;
-use bevy_kira_audio::AudioPlugin;
 
 mod asset;
 mod config;
@@ -24,6 +23,7 @@ mod space;
 mod splash;
 mod state;
 mod theme;
+mod tutorial;
 
 use crate::{
     asset::{AudioAssets, UiAssets},
@@ -34,6 +34,7 @@ use crate::{
     space::SpacePlugin,
     splash::SplashPlugin,
     state::AppState,
+    tutorial::TutorialPlugin,
 };
 
 fn main() {
@@ -64,7 +65,6 @@ fn main() {
                 .load_collection::<UiAssets>(),
         )
         .add_plugins((
-            AudioPlugin,
             PersistencePlugin,
             SpacePlugin,
             SplashPlugin,
@@ -72,6 +72,7 @@ fn main() {
             MusicPlugin,
             GamePlugin,
             theme::ThemePlugin,
+            TutorialPlugin,
         ));
 
     #[cfg(feature = "debug")]
