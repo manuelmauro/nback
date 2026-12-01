@@ -4033,7 +4033,7 @@ dependencies = [
 
 [[package]]
 name = "nback"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "bevy",
  "bevy_asset_loader",
