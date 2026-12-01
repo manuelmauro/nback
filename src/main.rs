@@ -23,6 +23,7 @@ mod space;
 mod splash;
 mod state;
 mod theme;
+mod tutorial;
 
 use crate::{
     asset::{AudioAssets, UiAssets},
@@ -33,6 +34,7 @@ use crate::{
     space::SpacePlugin,
     splash::SplashPlugin,
     state::AppState,
+    tutorial::TutorialPlugin,
 };
 
 fn main() {
@@ -70,6 +72,7 @@ fn main() {
             MusicPlugin,
             GamePlugin,
             theme::ThemePlugin,
+            TutorialPlugin,
         ));
 
     #[cfg(feature = "debug")]

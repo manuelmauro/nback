@@ -5,5 +5,7 @@ pub enum AppState {
     #[default]
     AssetLoading,
     Menu,
+    /// The illustrated "How to play" steps.
+    Tutorial,
     Game,
 }

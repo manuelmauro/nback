@@ -5,6 +5,7 @@ use bevy::{
     input_focus::{AutoFocus, tab_navigation::TabGroup},
     prelude::*,
     text::FontSourceTemplate,
+    ui_widgets::Activate,
 };
 
 use crate::{
@@ -88,6 +89,14 @@ fn spawn_menu(
             }
             Children [ @music_toggle(muted.0, 40.) ]
             --
+            // Top left: the illustrated rules.
+            Node {
+                position_type: PositionType::Absolute,
+                top: theme::SP_MD,
+                left: theme::SP_MD,
+            }
+            Children [ @how_to_play_button() ]
+            --
             @title()
             --
             // The board floats here, behind the UI.
@@ -130,6 +139,23 @@ fn spawn_menu(
             Node { margin: UiRect::top(theme::SP_SM) }
         ]
     });
+}
+
+/// Opens the "How to play" steps.
+fn how_to_play_button() -> impl Scene {
+    let text = theme::ROW.idle.text;
+    bsn! {
+        @theme::button(theme::ROW)
+        on(|_: On<Activate>, mut next: ResMut<NextState<AppState>>| next.set(AppState::Tutorial))
+        Node {
+            height: px(40),
+            padding: UiRect::horizontal(px(16)),
+            border: UiRect::new(px(3), px(1), px(1), px(1)),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+        }
+        Children [ @theme::display("HOW TO PLAY", theme::FONT_SM, text) ]
+    }
 }
 
 /// A kicker line and the game's name, its "N" in the accent colour.
