@@ -88,7 +88,13 @@ The code is available under the GPL-3.0 ([COPYING](COPYING)); see also
 [LICENSE](LICENSE). The Rajdhani font is under the SIL Open Font License
 ([assets/fonts/Rajdhani-OFL.txt](assets/fonts/Rajdhani-OFL.txt)).
 
+All sound is synthesized for the game, so it carries no third-party rights:
+the spoken letters by [eSpeak NG] (`just letters`, `scripts/synth-letters.sh`)
+and the soundtrack, "Drift", by the small synthesizer in `tools/soundtrack`
+(`just soundtrack`). Press M to mute the music.
+
 [Dual-N-Back]: https://en.wikipedia.org/wiki/N-back
+[eSpeak NG]: https://github.com/espeak-ng/espeak-ng
 [play it online]: https://manuelmauro.github.io/nback/
 [Rust]: https://www.rust-lang.org/
 [Bevy]: https://bevy.org/

@@ -16,6 +16,7 @@ mod debug;
 mod game;
 mod history;
 mod menu;
+mod music;
 mod nback;
 mod persistence;
 mod settings;
@@ -28,6 +29,7 @@ use crate::{
     asset::{AudioAssets, UiAssets},
     game::GamePlugin,
     menu::MenuPlugin,
+    music::MusicPlugin,
     persistence::PersistencePlugin,
     space::SpacePlugin,
     splash::SplashPlugin,
@@ -67,6 +69,7 @@ fn main() {
             SpacePlugin,
             SplashPlugin,
             MenuPlugin,
+            MusicPlugin,
             GamePlugin,
             theme::ThemePlugin,
         ));
