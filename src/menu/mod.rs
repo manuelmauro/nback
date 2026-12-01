@@ -8,7 +8,12 @@ use bevy::{
 };
 
 use crate::{
-    history::ScoreHistory, nback::Channel, settings::GameSettings, state::AppState, theme,
+    history::ScoreHistory,
+    music::{Muted, music_toggle},
+    nback::Channel,
+    settings::GameSettings,
+    state::AppState,
+    theme,
 };
 
 use self::{
@@ -46,7 +51,12 @@ fn update_level_text(settings: Res<GameSettings>, mut text: Single<&mut Text, Wi
     text.0 = level_label(settings.n);
 }
 
-fn spawn_menu(mut commands: Commands, settings: Res<GameSettings>, scores: Res<ScoreHistory>) {
+fn spawn_menu(
+    mut commands: Commands,
+    settings: Res<GameSettings>,
+    scores: Res<ScoreHistory>,
+    muted: Res<Muted>,
+) {
     // Quitting would only freeze the page in a browser.
     let quit = (!cfg!(target_arch = "wasm32")).then(|| {
         bsn_list! {
@@ -70,6 +80,14 @@ fn spawn_menu(mut commands: Commands, settings: Res<GameSettings>, scores: Res<S
             row_gap: theme::SP_SM,
         }
         Children [
+            // Top right, for players without an M key.
+            Node {
+                position_type: PositionType::Absolute,
+                top: theme::SP_MD,
+                right: theme::SP_MD,
+            }
+            Children [ @music_toggle(muted.0, 40.) ]
+            --
             @title()
             --
             // The board floats here, behind the UI.

@@ -1,10 +1,11 @@
-use bevy::{input_focus::tab_navigation::TabGroup, prelude::*};
+use bevy::{input_focus::tab_navigation::TabGroup, prelude::*, ui_widgets::Activate};
 
 use crate::{settings::GameSettings, state::AppState, theme};
 
 use super::{
     GameSystems,
     answer::answer_button,
+    phase::GamePhase,
     session::{CueShown, Session},
 };
 
@@ -44,24 +45,32 @@ fn spawn_hud(mut commands: Commands, settings: Res<GameSettings>) {
             padding: UiRect::new(theme::SP_LG, theme::SP_LG, theme::SP_XL, theme::SP_LG),
         }
         Children [
-            // Top bar: level and round counter
+            // Top bar: level, pause button and round counter
             Node {
                 flex_direction: FlexDirection::Row,
                 justify_content: JustifyContent::SpaceBetween,
-                align_items: AlignItems::FlexEnd,
+                align_items: AlignItems::Center,
                 width: percent(100),
             }
             Children [
-                Node { flex_direction: FlexDirection::Column }
+                Node {
+                    flex_direction: FlexDirection::Column,
+                    flex_grow: 1.,
+                    flex_basis: px(0),
+                }
                 Children [
                     @theme::caption("LEVEL")
                     --
                     @theme::display(n_back, theme::FONT_2XL, theme::VIOLET)
                 ]
                 --
+                @pause_button()
+                --
                 Node {
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::FlexEnd,
+                    flex_grow: 1.,
+                    flex_basis: px(0),
                 }
                 Children [
                     @theme::caption("ROUND")
@@ -100,6 +109,29 @@ fn spawn_hud(mut commands: Commands, settings: Res<GameSettings>) {
             Children [ {answer_buttons} ]
         ]
     });
+}
+
+/// Pauses the game; the touch screen's Esc key.
+fn pause_button() -> impl Scene {
+    let bar = || {
+        bsn! {
+            Node { width: px(6), height: px(22) }
+            BackgroundColor(theme::VIOLET)
+        }
+    };
+    bsn! {
+        @theme::button(theme::KEY)
+        on(|_: On<Activate>, mut next: ResMut<NextState<GamePhase>>| next.set(GamePhase::Paused))
+        Node {
+            width: px(56),
+            height: px(56),
+            border: UiRect::new(px(3), px(1), px(1), px(1)),
+            column_gap: px(7),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+        }
+        Children [ @bar() -- @bar() ]
+    }
 }
 
 fn round_label(round: usize, total: usize) -> String {
