@@ -16,8 +16,6 @@ use bevy::{
     window::SystemCursorIcon,
 };
 
-use crate::palette;
-
 /// The font used throughout the UI.
 pub const FONT: &str = "embedded://fonts/FiraSans-Bold.ttf";
 
@@ -34,8 +32,8 @@ pub const BORDER: Color = Color::srgba(172.0 / 255.0, 64.0 / 255.0, 63.0 / 255.0
 pub const BORDER_HOVER: Color = Color::srgba(252.0 / 255.0, 226.0 / 255.0, 8.0 / 255.0, 0.95);
 pub const BORDER_PRESS: Color = Color::srgba(8.0 / 255.0, 226.0 / 255.0, 252.0 / 255.0, 1.0);
 
-pub const TEXT: Color = palette::SLATE_100;
-pub const TEXT_MUTED: Color = palette::SLATE_300;
+pub const TEXT: Color = Color::srgb(0.95, 0.96, 0.98);
+pub const TEXT_MUTED: Color = Color::srgb(0.80, 0.84, 0.88);
 pub const TEXT_ACCENT: Color = NEON_YELLOW;
 pub const TEXT_ON_ACCENT: Color = BG;
 
@@ -44,6 +42,8 @@ pub const ACCENT_HOVER: Color = NEON_RED;
 pub const ACCENT_PRESS: Color = NEON_CYAN;
 
 pub const FOCUS_RING: Color = NEON_CYAN;
+/// Dims the screen behind modal cards.
+pub const OVERLAY: Color = Color::srgba(0.0, 0.0, 0.0, 0.6);
 
 pub const GAME_BTN: Color = SURFACE_ALT;
 pub const GAME_BTN_HOVER: Color = NEON_RED_DIM;
@@ -51,7 +51,20 @@ pub const GAME_BTN_PRESS: Color = NEON_RED;
 
 pub const TIMER_TRACK: Color = SURFACE_ALT;
 pub const TIMER_FILL: Color = NEON_RED;
+/// Timer fill near the end of a round.
 pub const TIMER_DANGER: Color = NEON_YELLOW;
+
+/// Fill colors of the color cue, one per stimulus value.
+pub const TILE_COLORS: [Color; 5] = [
+    Color::srgb(0.94, 0.27, 0.27), // red
+    Color::srgb(0.98, 0.45, 0.09), // orange
+    Color::srgb(0.98, 0.80, 0.08), // yellow
+    Color::srgb(0.06, 0.73, 0.51), // emerald
+    Color::srgb(0.23, 0.51, 0.96), // blue
+];
+/// Tile fill while the color cue is disabled.
+pub const TILE_NEUTRAL: Color = Color::srgb(0.52, 0.80, 0.09);
+pub const WALL: Color = Color::WHITE;
 
 // ── interaction palettes ───────────────────────────────────────────
 
@@ -173,6 +186,16 @@ pub fn button() -> impl Scene {
     }
 }
 
+/// A [`button`] styled by `palette`, starting in its idle colors.
+pub fn styled_button(palette: ButtonPalette) -> impl Scene {
+    bsn! {
+        @button()
+        BackgroundColor({ palette.idle_bg })
+        BorderColor::all({ palette.idle_border })
+        palette
+    }
+}
+
 /// A text node in the UI font.
 pub fn text(content: impl Into<String>, size: f32, color: Color) -> impl Scene {
     let content: String = content.into();
@@ -253,21 +276,27 @@ fn update_button_palettes(
     }
 }
 
+// ── typography ──────────────────────────────────────────────────────
+
+pub const FONT_XS: f32 = 18.0;
+pub const FONT_SM: f32 = 20.0;
+pub const FONT_MD: f32 = 24.0;
+pub const FONT_LG: f32 = 28.0;
+pub const FONT_XL: f32 = 32.0;
+pub const FONT_2XL: f32 = 36.0;
+pub const FONT_3XL: f32 = 48.0;
+pub const FONT_4XL: f32 = 64.0;
+pub const FONT_5XL: f32 = 72.0;
+
 // ── spacing ─────────────────────────────────────────────────────────
 
-pub const SP_XS: Val = Val::Px(4.0);
 pub const SP_SM: Val = Val::Px(8.0);
 pub const SP_MD: Val = Val::Px(16.0);
 pub const SP_LG: Val = Val::Px(24.0);
 pub const SP_XL: Val = Val::Px(32.0);
 
+/// Width of the menu cards and full-width menu buttons.
+pub const MENU_WIDTH: f32 = 360.0;
+
 pub const STROKE_SM: Val = Val::Px(1.0);
 pub const STROKE_MD: Val = Val::Px(2.0);
-
-// ── radii ───────────────────────────────────────────────────────────
-
-// Radius tokens are zeroed for now to keep this change focused on shared theming.
-pub const RADIUS_SM: Val = Val::Px(0.0);
-pub const RADIUS_MD: Val = Val::Px(0.0);
-pub const RADIUS_LG: Val = Val::Px(0.0);
-pub const RADIUS_FULL: Val = Val::Px(0.0);

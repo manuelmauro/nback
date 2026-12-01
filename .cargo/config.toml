@@ -1,20 +1,21 @@
-# Enable fast compiles following Bevy's setup guide:
+# Faster linking following Bevy's setup guide:
 # https://bevy.org/learn/quick-start/getting-started/setup/#enable-fast-compiles-optional
+#
+# The guide's nightly-only flags (-Zshare-generics, -Zthreads) are left out
+# because the project builds on stable. To try them, run with a nightly
+# toolchain and RUSTFLAGS="-Zshare-generics=y -Zthreads=0".
 
 # NOTE: On MacOS, the default system linker `ld-prime` is faster than LLD.
 # No linker override is needed for macOS targets.
 
 [target.x86_64-unknown-linux-gnu]
 linker = "clang"
-rustflags = [
-    "-Clink-arg=-fuse-ld=lld", # Use LLD Linker
-    "-Zshare-generics=y",      # (Nightly) Make the current crate share its generic instantiations
-    "-Zthreads=0",             # (Nightly) Use improved multithreading with the recommended amount of threads.
-]
+rustflags = ["-Clink-arg=-fuse-ld=lld"] # Use LLD Linker
 
 [target.x86_64-pc-windows-msvc]
 linker = "rust-lld.exe" # Use LLD Linker
-rustflags = [
-    "-Zshare-generics=n", # (Nightly)
-    "-Zthreads=0",        # (Nightly) Use improved multithreading with the recommended amount of threads.
-]
+
+# bevy_embedded_assets looks for `assets/` next to the `target` directory,
+# which fails with a custom target dir; point it at the folder explicitly.
+[env]
+BEVY_ASSET_PATH = { value = "assets", relative = true }

@@ -2,22 +2,37 @@ use bevy::prelude::*;
 use bevy_asset_loader::asset_collection::AssetCollection;
 use bevy_kira_audio::AudioSource;
 
+use crate::nback::Letter;
+
+/// Loaded before the menu so it never appears without text. The UI refers
+/// to the font by path (`theme::FONT`); this handle keeps it loaded.
+#[derive(AssetCollection, Resource)]
+pub struct UiAssets {
+    #[asset(path = "embedded://fonts/FiraSans-Bold.ttf")]
+    _font: Handle<Font>,
+}
+
 #[derive(AssetCollection, Resource)]
 pub struct AudioAssets {
-    #[asset(path = "embedded://audio/c.ogg")]
-    pub c: Handle<AudioSource>,
-    #[asset(path = "embedded://audio/h.ogg")]
-    pub h: Handle<AudioSource>,
-    #[asset(path = "embedded://audio/k.ogg")]
-    pub k: Handle<AudioSource>,
-    #[asset(path = "embedded://audio/l.ogg")]
-    pub l: Handle<AudioSource>,
-    #[asset(path = "embedded://audio/q.ogg")]
-    pub q: Handle<AudioSource>,
-    #[asset(path = "embedded://audio/r.ogg")]
-    pub r: Handle<AudioSource>,
-    #[asset(path = "embedded://audio/s.ogg")]
-    pub s: Handle<AudioSource>,
-    #[asset(path = "embedded://audio/t.ogg")]
-    pub t: Handle<AudioSource>,
+    /// One clip per [`Letter`], in declaration order.
+    #[asset(
+        paths(
+            "embedded://audio/c.ogg",
+            "embedded://audio/h.ogg",
+            "embedded://audio/k.ogg",
+            "embedded://audio/l.ogg",
+            "embedded://audio/q.ogg",
+            "embedded://audio/r.ogg",
+            "embedded://audio/s.ogg",
+            "embedded://audio/t.ogg",
+        ),
+        collection(typed)
+    )]
+    letters: Vec<Handle<AudioSource>>,
+}
+
+impl AudioAssets {
+    pub fn letter(&self, letter: Letter) -> Handle<AudioSource> {
+        self.letters[letter.index()].clone()
+    }
 }

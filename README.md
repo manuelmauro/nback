@@ -1,33 +1,87 @@
-# Dual-N-Back with Bevy
+# Dual-N-Back
 
-This repository contains an implementation of the Dual-N-Back game using the Bevy game engine. Dual-N-Back is a cognitive task designed to improve working memory and fluid intelligence. It challenges players to remember sequences of visual and auditory stimuli over various intervals.
+A [Dual-N-Back] working-memory trainer written in [Rust] with the [Bevy] game
+engine. It runs natively on desktop and in the browser.
 
-## Overview
+Each round shows a tile on a 3×3 grid and plays a spoken letter. Press the
+matching button when the current cue repeats the one shown **N rounds
+earlier** on any of up to four channels: position, color, shape and sound.
 
-The game requires players to identify when the current stimulus matches the one presented N steps back in the sequence. This implementation provides both visual and auditory stimuli, adjustable difficulty levels, and tracks user performance over time.
+![Main menu](screenshots/menu.png)
+![A game in progress](screenshots/game.png)
 
-## Technical Details
+## Playing
 
-- Engine: Built with [Bevy], a data-driven game engine written in [Rust].
-- Functionality: Includes customizable N-back levels, with automatic difficulty adjustments based on user performance. Performance statistics are recorded for review.
-- Compatibility: Supports multiple platforms, leveraging Bevy's cross-platform capabilities.
+- Pick the level (N) and the channels to train in the menu, then press
+  **PLAY**. At least one channel is always enabled.
+- A game has `20 + N²` rounds of 3 seconds. The first N rounds can't match
+  and are not scored. About a quarter of the remaining rounds match on each
+  channel.
+- Your score is the F1 score of your answers over all enabled channels.
+  After a game the level goes up at 80% or more and down at 50% or less
+  (between 1 and 9).
+- The last 50 games are listed in the menu.
 
-## Getting Started
+### Controls
 
-Start by installing [Rust] and [Bevy]. Then simply run:
+| Key            | Action                                   |
+| -------------- | ---------------------------------------- |
+| `A`            | Position match                           |
+| `S`            | Color match                              |
+| `D`            | Shape match                              |
+| `F`            | Sound match                              |
+| `Esc`          | Pause / resume                           |
+| `Tab`, `Enter` | Move focus between buttons and press one |
+
+Buttons can also be clicked or tapped.
+
+### Saved data
+
+Settings and scores are saved automatically:
+
+- **Desktop:** an SQLite database `nback/nback.db` in the platform data
+  directory (`~/.local/share` on Linux, `~/Library/Application Support` on
+  macOS, `%APPDATA%` on Windows). An unreadable database is renamed to
+  `nback.db.corrupt-<timestamp>` and a fresh one is created.
+- **Browser:** the page's `localStorage`.
+
+## Building
+
+You need [rustup] (the pinned toolchain in `rust-toolchain.toml` is installed
+automatically) and [just]. On Linux, Bevy also needs a few
+[system libraries][bevy-linux].
 
 ```bash
-cargo run
+just setup   # rustfmt, clippy, the wasm target, wasm-bindgen-cli, git hooks
+just dev     # run with the debug inspector (dynamically linked, dev only)
+just release # run an optimized build
+just web     # build the browser version into target/web and target/nback-web.zip
+just web-serve # ... and serve it on http://localhost:8000
+just ci      # format, lint (native + wasm), test and build
 ```
 
-## Contribution
+`just --list` shows all recipes. `cargo run` works too.
 
-Contributions are open for bug fixes or feature additions. Please use GitHub's pull request and issues system for contributions.
+## Contributing
 
-## Screenshots
+Bug reports and pull requests are welcome. `just setup` installs [lefthook]
+hooks that run `just ci` before every commit and check that commit messages
+follow [Conventional Commits] (`type(scope): description`).
 
-![menu](screenshots/menu.png)
-![menu](screenshots/game.png)
+The n-back rules live in `src/nback/` as plain Rust with unit tests; the
+Bevy systems in `src/game/` only time rounds and present cues.
 
+## License
+
+The code is available under the GPL-3.0 ([COPYING](COPYING)); see also
+[LICENSE](LICENSE). The Fira Sans font is under the SIL Open Font License
+([assets/fonts/FiraSans-LICENSE](assets/fonts/FiraSans-LICENSE)).
+
+[Dual-N-Back]: https://en.wikipedia.org/wiki/N-back
 [Rust]: https://www.rust-lang.org/
-[Bevy]: https://bevyengine.org/
+[Bevy]: https://bevy.org/
+[rustup]: https://rustup.rs/
+[just]: https://just.systems/
+[bevy-linux]: https://github.com/bevyengine/bevy/blob/main/docs/linux_dependencies.md
+[lefthook]: https://lefthook.dev/
+[Conventional Commits]: https://www.conventionalcommits.org/

@@ -22,7 +22,6 @@ bevy_egui = { version = "0.43.1", optional = true, default-features = false, fea
 ] }
 bevy_embedded_assets = "0.17.0"
 bevy_kira_audio = "0.27.1"
-image = "0.25.10"
 rand = "0.10.4"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
@@ -31,6 +30,10 @@ rusqlite = { version = "0.43", features = ["bundled", "fallible_uint"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4.3", features = ["wasm_js"] }
+js-sys = "0.3.107"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+web-sys = { version = "0.3.107", features = ["Storage", "Window"] }
 
 [workspace]
 resolver = "2"
@@ -40,3 +43,18 @@ opt-level = 1
 
 [profile.dev.package."*"]
 opt-level = 3
+
+# Size-optimized build for the browser (`just web`): ~3.5x smaller wasm.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+# Not `true`: full stripping also drops the target_features section that
+# wasm-bindgen reads.
+strip = "debuginfo"
+
+[dev-dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"

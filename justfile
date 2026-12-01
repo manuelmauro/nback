@@ -2,10 +2,10 @@
 default:
     @just --list
 
-# Setup development environment
+# Setup development environment (rust-toolchain.toml pins the toolchain,
+# its components and the wasm target)
 setup:
-    rustup component add rustfmt clippy
-    rustup target add wasm32-unknown-unknown
+    rustup toolchain install
     just install-wasm-bindgen
     cargo fetch
     lefthook install
@@ -25,6 +25,10 @@ fmt:
 # Run rust clippy with debug profile
 clippy:
     cargo clippy --all --all-targets --all-features -- -D warnings
+
+# Run rust clippy for the browser build
+clippy-wasm:
+    cargo clippy --target wasm32-unknown-unknown -- -D warnings
 
 # Run rust clippy with release profile
 clippy-release:
@@ -77,19 +81,28 @@ install-wasm-bindgen:
 
 # Build the browser version into target/web and zip it for itch.io
 web:
-    cargo build --release --target wasm32-unknown-unknown
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo build --profile wasm-release --target wasm32-unknown-unknown
     rm -rf target/web target/nback-web.zip
-    wasm-bindgen --target web --no-typescript --out-dir target/web --out-name nback target/wasm32-unknown-unknown/release/nback.wasm
+    wasm-bindgen --target web --no-typescript --remove-name-section \
+        --out-dir target/web --out-name nback \
+        target/wasm32-unknown-unknown/wasm-release/nback.wasm
+    if command -v wasm-opt >/dev/null; then
+        wasm-opt -Oz --all-features -o target/web/nback_bg.wasm target/web/nback_bg.wasm
+    else
+        echo "wasm-opt (binaryen) not found, skipping the extra size pass"
+    fi
     cp wasm/index.html wasm/restart-audio-context.js target/web/
-    cd target/web && zip -qr ../nback-web.zip .
-    @ls -lh target/nback-web.zip
+    (cd target/web && zip -qr ../nback-web.zip .)
+    ls -lh target/web/nback_bg.wasm target/nback-web.zip
 
 # Build the browser version and serve it on http://localhost:8000
 web-serve: web
     python3 -m http.server 8000 -d target/web
 
-# Run all CI checks (fmt, clippy, test, build)
-ci: fmt clippy test build
+# Run all CI checks (fmt, clippy for native and wasm, test, build)
+ci: fmt clippy clippy-wasm test build
 
 # Generate documentation
 doc:
