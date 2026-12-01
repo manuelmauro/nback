@@ -144,6 +144,12 @@ fn toggle_label(muted: bool) -> &'static str {
 pub fn music_toggle(muted: bool, height: f32) -> impl Scene {
     let label = toggle_label(muted);
     let text = theme::ROW.idle.text;
+    // Full-height rows (the pause panel) match their neighbours' labels.
+    let font_size = if height >= 56. {
+        theme::FONT_MD
+    } else {
+        theme::FONT_SM
+    };
     bsn! {
         @theme::button(theme::ROW)
         on(|_: On<Activate>, mut commands: Commands| commands.trigger(ToggleMusic))
@@ -155,7 +161,7 @@ pub fn music_toggle(muted: bool, height: f32) -> impl Scene {
             align_items: AlignItems::Center,
         }
         Children [
-            @theme::display(label, theme::FONT_SM, text)
+            @theme::display(label, font_size, text)
             MusicToggleLabel
         ]
     }
