@@ -1,31 +1,40 @@
-//! The soundtrack: "Drift", an ambient loop synthesized by
-//! `tools/soundtrack` (see `just soundtrack`). It plays from the menu on,
-//! ducks under the spoken letters during a game, and M mutes it.
+//! Audio output and the soundtrack.
+//!
+//! Sound plays through bevy_seedling (Firewheel on cpal). The soundtrack,
+//! "Drift", an ambient loop synthesized by `tools/soundtrack` (see
+//! `just soundtrack`), loops in seedling's music pool from the menu on. The
+//! pool's volume node fades it down under the spoken letters during a game,
+//! and M mutes it. The letters play in the default pool (see
+//! `game::play_letter`).
 
-use std::time::Duration;
-
-use bevy::prelude::*;
-use bevy_kira_audio::prelude::*;
+use bevy::{
+    ecs::error::{BevyError, ErrorContext, match_severity, warn as warn_error},
+    prelude::*,
+};
+use bevy_seedling::{platform::cpal::StartStreamError, prelude::*};
 
 use crate::{asset::AudioAssets, state::AppState};
 
-/// Music level behind the menu.
+/// Music level behind the menu, in decibels.
 const MENU_DB: f32 = -8.0;
 /// Music level during a game, low enough to keep the letters clear.
 const GAME_DB: f32 = -20.0;
-/// Effectively silent.
-const MUTED_DB: f32 = -60.0;
+/// Seconds a change of screen takes to fade the music.
+const FADE_SECONDS: f64 = 2.0;
+/// Seconds the soundtrack takes to fade in after loading.
+const INTRO_SECONDS: f64 = 3.0;
 const MUTE_KEY: KeyCode = KeyCode::KeyM;
 
 pub struct MusicPlugin;
 
 impl Plugin for MusicPlugin {
     fn build(&self, app: &mut App) {
-        app.add_audio_channel::<Music>()
+        app.add_plugins(SeedlingPlugins)
+            .set_error_handler(no_stream_is_a_warning)
             .init_resource::<Muted>()
             .add_systems(OnExit(AppState::AssetLoading), start)
-            .add_systems(OnEnter(AppState::Menu), fade)
-            .add_systems(OnEnter(AppState::Game), fade)
+            .add_systems(OnEnter(AppState::Menu), fade_to_screen)
+            .add_systems(OnEnter(AppState::Game), fade_to_screen)
             .add_systems(
                 Update,
                 toggle_mute.run_if(not(in_state(AppState::AssetLoading))),
@@ -33,48 +42,80 @@ impl Plugin for MusicPlugin {
     }
 }
 
-/// The audio channel the soundtrack plays on.
-#[derive(Resource)]
-struct Music;
+/// Without an output device (or Web Audio) the game runs silent: seedling
+/// reports a stream that won't start as a system error, which Bevy's
+/// default handler would turn into a panic. Every other error keeps its
+/// severity.
+fn no_stream_is_a_warning(error: BevyError, context: ErrorContext) {
+    if error.is::<StartStreamError>() {
+        warn_error(error, context);
+    } else {
+        match_severity(error, context);
+    }
+}
 
 #[derive(Resource, Default)]
 struct Muted(bool);
 
-fn level(state: AppState, muted: bool) -> f32 {
+fn level(state: AppState, muted: bool) -> Volume {
     match (muted, state) {
-        (true, _) => MUTED_DB,
-        (false, AppState::Game) => GAME_DB,
-        (false, _) => MENU_DB,
+        (true, _) => Volume::SILENT,
+        (false, AppState::Game) => Volume::Decibels(GAME_DB),
+        (false, _) => Volume::Decibels(MENU_DB),
     }
 }
 
-fn start(music: Res<AudioChannel<Music>>, sounds: Res<AudioAssets>) {
-    music
-        .play(sounds.soundtrack())
-        .looped()
-        .with_volume(Decibels(MUTED_DB))
-        .linear_fade_in(Duration::from_secs(3));
+/// The music pool's volume node, which every music sample plays through.
+type MusicVolume<'w> = (&'w VolumeNode, &'w mut AudioEvents);
+
+/// Starts the loop silent and fades it in.
+fn start(
+    mut commands: Commands,
+    sounds: Res<AudioAssets>,
+    state: Res<State<AppState>>,
+    muted: Res<Muted>,
+    pool: Single<(&mut VolumeNode, &mut AudioEvents), With<SamplerPool<MusicPool>>>,
+) {
+    let (mut volume, mut events) = pool.into_inner();
+    volume.volume = Volume::SILENT;
+    commands.spawn((MusicPool, SamplePlayer::new(sounds.soundtrack()).looping()));
+    volume.fade_to(
+        level(*state.get(), muted.0),
+        DurationSeconds(INTRO_SECONDS),
+        &mut events,
+    );
 }
 
 /// Eases the music to the level of the screen just entered.
-fn fade(music: Res<AudioChannel<Music>>, state: Res<State<AppState>>, muted: Res<Muted>) {
-    music
-        .set_volume(Decibels(level(*state.get(), muted.0)))
-        .linear_fade_in(Duration::from_secs(2));
+fn fade_to_screen(
+    state: Res<State<AppState>>,
+    muted: Res<Muted>,
+    pool: Single<MusicVolume, With<SamplerPool<MusicPool>>>,
+) {
+    let (volume, mut events) = pool.into_inner();
+    volume.fade_to(
+        level(*state.get(), muted.0),
+        DurationSeconds(FADE_SECONDS),
+        &mut events,
+    );
 }
 
 fn toggle_mute(
     keyboard: Res<ButtonInput<KeyCode>>,
     mut muted: ResMut<Muted>,
-    music: Res<AudioChannel<Music>>,
     state: Res<State<AppState>>,
+    pool: Single<MusicVolume, With<SamplerPool<MusicPool>>>,
 ) {
-    if keyboard.just_pressed(MUTE_KEY) {
-        muted.0 = !muted.0;
-        music
-            .set_volume(Decibels(level(*state.get(), muted.0)))
-            .linear_fade_in(Duration::from_millis(400));
+    if !keyboard.just_pressed(MUTE_KEY) {
+        return;
     }
+    muted.0 = !muted.0;
+    let (volume, mut events) = pool.into_inner();
+    volume.fade_to(
+        level(*state.get(), muted.0),
+        DurationSeconds(0.4),
+        &mut events,
+    );
 }
 
 #[cfg(test)]
@@ -83,8 +124,9 @@ mod tests {
 
     #[test]
     fn music_ducks_in_game_and_mutes() {
-        assert!(level(AppState::Game, false) < level(AppState::Menu, false));
-        assert_eq!(level(AppState::Menu, true), MUTED_DB);
-        assert_eq!(level(AppState::Game, true), MUTED_DB);
+        let db = |v: Volume| v.decibels();
+        assert!(db(level(AppState::Game, false)) < db(level(AppState::Menu, false)));
+        assert_eq!(level(AppState::Menu, true), Volume::SILENT);
+        assert_eq!(level(AppState::Game, true), Volume::SILENT);
     }
 }

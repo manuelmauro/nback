@@ -7,7 +7,6 @@ use bevy_asset_loader::loading_state::{
     LoadingState, LoadingStateAppExt, config::ConfigureLoadingState,
 };
 use bevy_embedded_assets::EmbeddedAssetPlugin;
-use bevy_kira_audio::AudioPlugin;
 
 mod asset;
 mod config;
@@ -64,7 +63,6 @@ fn main() {
                 .load_collection::<UiAssets>(),
         )
         .add_plugins((
-            AudioPlugin,
             PersistencePlugin,
             SpacePlugin,
             SplashPlugin,
