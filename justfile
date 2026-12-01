@@ -104,6 +104,20 @@ web-serve: web
 # Run all CI checks (fmt, clippy for native and wasm, test, build)
 ci: fmt clippy clippy-wasm test build
 
+# Synthesize the spoken letters of the sound cue (needs espeak-ng)
+letters:
+    scripts/synth-letters.sh
+
+# Render the soundtrack loop (needs oggenc from vorbis-tools)
+soundtrack:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    wav="$(mktemp -t drift).wav"
+    cargo run --release --manifest-path tools/soundtrack/Cargo.toml -- "$wav"
+    oggenc -Q -q 3 -o assets/audio/drift.ogg "$wav"
+    rm "$wav"
+    ls -lh assets/audio/drift.ogg
+
 # Generate documentation
 doc:
     cargo doc --no-deps --open

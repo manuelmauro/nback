@@ -108,7 +108,7 @@ fn spawn_menu(mut commands: Commands, settings: Res<GameSettings>, scores: Res<S
                 ]
             ]
             --
-            @theme::text("A S D F answer  ·  Esc pauses", theme::FONT_XS, theme::TEXT_FAINT)
+            @theme::text("A S D F answer  ·  Esc pauses  ·  M music", theme::FONT_XS, theme::TEXT_FAINT)
             Node { margin: UiRect::top(theme::SP_SM) }
         ]
     });

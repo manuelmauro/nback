@@ -31,7 +31,9 @@ bevy_egui = { version = "0.43.1", optional = true, default-features = false, fea
     "bevy_ui",
 ] }
 bevy_embedded_assets = "0.17.0"
-bevy_kira_audio = "0.27.1"
+# Letters are WAV clips synthesized by scripts/synth-letters.sh; the
+# soundtrack is an OGG rendered by tools/soundtrack.
+bevy_kira_audio = { version = "0.27.1", default-features = false, features = ["ogg", "wav"] }
 rand = "0.10.4"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

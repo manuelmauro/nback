@@ -1,0 +1,12 @@
+[package]
+name = "soundtrack"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Renders the game's ambient soundtrack loop to a WAV file"
+
+# Not part of the game's build: run with `just soundtrack`.
+[workspace]
+
+[profile.release]
+opt-level = 3

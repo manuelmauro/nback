@@ -20,22 +20,28 @@ pub struct AudioAssets {
     /// One clip per [`Letter`], in declaration order.
     #[asset(
         paths(
-            "embedded://audio/c.ogg",
-            "embedded://audio/h.ogg",
-            "embedded://audio/k.ogg",
-            "embedded://audio/l.ogg",
-            "embedded://audio/q.ogg",
-            "embedded://audio/r.ogg",
-            "embedded://audio/s.ogg",
-            "embedded://audio/t.ogg",
+            "embedded://audio/c.wav",
+            "embedded://audio/h.wav",
+            "embedded://audio/k.wav",
+            "embedded://audio/l.wav",
+            "embedded://audio/q.wav",
+            "embedded://audio/r.wav",
+            "embedded://audio/s.wav",
+            "embedded://audio/t.wav",
         ),
         collection(typed)
     )]
     letters: Vec<Handle<AudioSource>>,
+    #[asset(path = "embedded://audio/drift.ogg")]
+    drift: Handle<AudioSource>,
 }
 
 impl AudioAssets {
     pub fn letter(&self, letter: Letter) -> Handle<AudioSource> {
         self.letters[letter.index()].clone()
+    }
+
+    pub fn soundtrack(&self) -> Handle<AudioSource> {
+        self.drift.clone()
     }
 }
