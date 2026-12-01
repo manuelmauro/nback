@@ -8,13 +8,13 @@ use crate::{nback::Channel, state::AppState, theme};
 
 use super::{GameSystems, phase::GamePhase, session::Session};
 
-/// Keyboard shortcut and short label of each channel's answer button.
+/// Keyboard shortcut of each channel's answer button, and its key cap.
 fn shortcut(channel: Channel) -> (KeyCode, &'static str) {
     match channel {
-        Channel::Position => (KeyCode::KeyA, "Pos (A)"),
-        Channel::Color => (KeyCode::KeyS, "Col (S)"),
-        Channel::Shape => (KeyCode::KeyD, "Shp (D)"),
-        Channel::Sound => (KeyCode::KeyF, "Snd (F)"),
+        Channel::Position => (KeyCode::KeyA, "A"),
+        Channel::Color => (KeyCode::KeyS, "S"),
+        Channel::Shape => (KeyCode::KeyD, "D"),
+        Channel::Sound => (KeyCode::KeyF, "F"),
     }
 }
 
@@ -29,33 +29,50 @@ pub struct AnswerButton {
 #[derive(Default)]
 pub struct AnswerButtonProps {
     pub label: String,
+    pub key: String,
 }
 
 /// The answer button for `channel`.
 pub fn answer_button(channel: Channel) -> impl Scene {
-    let (_, label) = shortcut(channel);
+    let (_, key) = shortcut(channel);
+    let label = channel.label().to_uppercase();
     bsn! {
         @AnswerButton {
             @label: label,
+            @key: key,
             channel: { channel },
         }
     }
 }
 
 impl AnswerButton {
+    /// The channel's name over its key cap.
     fn scene(props: AnswerButtonProps) -> impl Scene {
         let label = props.label;
+        let key = props.key;
         bsn! {
-            @theme::styled_button(theme::BUTTON_GAME)
+            @theme::button(theme::ANSWER)
             Node {
                 flex_grow: 1.,
-                height: px(56),
-                border: UiRect::all(theme::STROKE_SM),
+                flex_basis: px(0),
+                height: px(84),
+                flex_direction: FlexDirection::Column,
+                row_gap: px(6),
+                border: UiRect::new(px(1), px(1), px(3), px(1)),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
             }
             on(on_answer_button)
-            Children [ @theme::text(label, theme::FONT_XS, theme::TEXT) ]
+            Children [
+                @theme::display(label, theme::FONT_SM, theme::TEXT)
+                --
+                Node {
+                    padding: UiRect::axes(px(8), px(1)),
+                    border: UiRect::all(px(1)),
+                }
+                BorderColor::all(theme::EDGE)
+                Children [ @theme::display(key, theme::FONT_XS, theme::TEXT_MUTED) ]
+            ]
         }
     }
 }

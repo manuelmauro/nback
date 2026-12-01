@@ -2,15 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#030209" />
+    <meta name="description" content="A Dual-N-Back working-memory trainer." />
     <title>Dual-N-Back</title>
+    <!-- Installable as an app (Android: Chrome menu → Install app). -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <style>
       html,
       body {
         margin: 0;
         height: 100%;
-        background: #080a0e;
-        color: #f1f5f9;
+        background: #030209;
+        color: #eae7ff;
         font-family: system-ui, sans-serif;
         overflow: hidden;
       }
@@ -61,6 +70,12 @@
         }
       };
       requestAnimationFrame(hide);
+
+      // Offline support for the installed app. Browsers only allow service
+      // workers on secure origins, and embedding pages may forbid them.
+      if ("serviceWorker" in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
     </script>
   </body>
 </html>

@@ -62,6 +62,13 @@ just ci      # format, lint (native + wasm), test and build
 
 `just --list` shows all recipes. `cargo run` works too.
 
+The browser version is an installable web app: served over HTTPS from its
+own origin, Chrome on Android offers **Install app** in its menu, and the game
+then opens full screen from the home screen and starts offline from the last
+copy it loaded. The shell lives in `wasm/` (`manifest.webmanifest`, `sw.js`
+and `icons/`). Pages embedded in another site, such as itch.io's player, can't
+be installed.
+
 ## Contributing
 
 Bug reports and pull requests are welcome. `just setup` installs [lefthook]
@@ -69,13 +76,15 @@ hooks that run `just ci` before every commit and check that commit messages
 follow [Conventional Commits] (`type(scope): description`).
 
 The n-back rules live in `src/nback/` as plain Rust with unit tests; the
-Bevy systems in `src/game/` only time rounds and present cues.
+Bevy systems in `src/game/` only time rounds and present cues. The 3D scene
+behind every screen (the floating board, stars, nebulae, bloom) is in
+`src/space/`, and the UI's palette and animated widget skins in `src/theme.rs`.
 
 ## License
 
 The code is available under the GPL-3.0 ([COPYING](COPYING)); see also
-[LICENSE](LICENSE). The Fira Sans font is under the SIL Open Font License
-([assets/fonts/FiraSans-LICENSE](assets/fonts/FiraSans-LICENSE)).
+[LICENSE](LICENSE). The Rajdhani font is under the SIL Open Font License
+([assets/fonts/Rajdhani-OFL.txt](assets/fonts/Rajdhani-OFL.txt)).
 
 [Dual-N-Back]: https://en.wikipedia.org/wiki/N-back
 [Rust]: https://www.rust-lang.org/

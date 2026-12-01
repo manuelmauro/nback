@@ -93,7 +93,7 @@ web:
     else
         echo "wasm-opt (binaryen) not found, skipping the extra size pass"
     fi
-    cp wasm/index.html wasm/restart-audio-context.js target/web/
+    cp -R wasm/index.html wasm/restart-audio-context.js wasm/manifest.webmanifest wasm/sw.js wasm/icons target/web/
     (cd target/web && zip -qr ../nback-web.zip .)
     ls -lh target/web/nback_bg.wasm target/nback-web.zip
 

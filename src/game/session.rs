@@ -4,10 +4,11 @@ use crate::{
     history::{GameFinished, ScoreRecord},
     nback::{ChannelSet, Cue, NBackSession, Step, next_n},
     settings::GameSettings,
+    space::Tile,
     state::AppState,
 };
 
-use super::{GameSystems, tile::Tile};
+use super::GameSystems;
 
 /// The running game: the n-back core plus the timer that ends each round.
 #[derive(Component)]

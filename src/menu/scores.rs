@@ -34,19 +34,23 @@ pub fn score_section(scores: &ScoreHistory) -> impl Scene {
     bsn! {
         Node {
             flex_direction: FlexDirection::Column,
-            width: px(theme::MENU_WIDTH),
             row_gap: theme::SP_SM,
         }
         Children [
-            ScoreTable
             Node {
-                flex_direction: FlexDirection::Column,
-                padding: UiRect::all(theme::SP_SM),
+                justify_content: JustifyContent::SpaceBetween,
+                align_items: AlignItems::Center,
+                min_height: px(32),
             }
-            BackgroundColor(theme::SURFACE)
-            Children [ {rows} ]
+            Children [
+                @theme::caption("HISTORY")
+                --
+                {pagination}
+            ]
             --
-            {pagination}
+            ScoreTable
+            Node { flex_direction: FlexDirection::Column }
+            Children [ {rows} ]
         ]
     }
 }
@@ -58,12 +62,13 @@ fn pagination(pages: usize) -> impl Scene {
             flex_direction: FlexDirection::Row,
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
-            column_gap: theme::SP_MD,
+            column_gap: theme::SP_SM,
         }
         Children [
             @PageButton { @label: "‹", action: PageAction::Prev }
             --
             @theme::text(info, theme::FONT_SM, theme::TEXT_MUTED)
+            Node { min_width: px(56), justify_content: JustifyContent::Center }
             PageInfoText
             --
             @PageButton { @label: "›", action: PageAction::Next }
@@ -87,23 +92,24 @@ impl PageButton {
     fn scene(props: PageButtonProps) -> impl Scene {
         let label = props.label;
         bsn! {
-            @theme::styled_button(theme::menu_palette(theme::SURFACE))
+            @theme::button(theme::KEY)
             on(on_page_button)
             Node {
-                width: px(40),
-                height: px(36),
+                width: px(36),
+                height: px(32),
+                border: UiRect::new(px(3), px(1), px(1), px(1)),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
             }
-            Children [ @theme::text(label, theme::FONT_LG, theme::TEXT) ]
+            Children [ @theme::display(label, theme::FONT_MD, theme::VIOLET) ]
         }
     }
 }
 
 /// Header row followed by the rows of `page`.
 fn score_rows(scores: &ScoreHistory, page: usize) -> Vec<impl Scene> {
-    let header = ["N", "Time", "Score", "Date"].map(String::from);
-    let mut rows = vec![table_row(header, Color::NONE, theme::TEXT_MUTED)];
+    let header = ["N", "TIME", "SCORE", "DATE"].map(String::from);
+    let mut rows = vec![table_row(header, Color::NONE, theme::TEXT_FAINT)];
     let records = scores
         .0
         .iter()
@@ -111,11 +117,15 @@ fn score_rows(scores: &ScoreHistory, page: usize) -> Vec<impl Scene> {
         .take(SCORES_PER_PAGE);
     for (i, record) in records.enumerate() {
         let bg = if i % 2 == 0 {
-            Color::NONE
+            theme::EDGE_FAINT.with_alpha(0.08)
         } else {
-            theme::SURFACE_ALT
+            Color::NONE
         };
         rows.push(table_row(score_cells(record), bg, theme::TEXT));
+    }
+    if scores.0.is_empty() {
+        let empty = ["—", "—", "—", "no games yet"].map(String::from);
+        rows.push(table_row(empty, Color::NONE, theme::TEXT_FAINT));
     }
     rows
 }
@@ -140,7 +150,7 @@ fn table_row(cells: [String; 4], bg: Color, color: Color) -> impl Scene {
                 @theme::text(cell, theme::FONT_SM, color)
                 Node {
                     flex_basis: percent(25),
-                    padding: UiRect::all(theme::SP_SM),
+                    padding: UiRect::axes(theme::SP_SM, px(5)),
                     justify_content: JustifyContent::Center,
                 }
             }

@@ -15,12 +15,12 @@ pub enum MenuButtonAction {
 /// Visual style of a [`MenuButton`].
 #[derive(Clone, Copy, Default)]
 pub enum MenuButtonVariant {
-    /// Square stepper button (the N -/+ controls).
+    /// Square key (the N -/+ controls).
     #[default]
     Stepper,
-    /// Full-width accent button (Play).
+    /// The magenta slab that starts a game.
     Primary,
-    /// Full-width muted button (Quit).
+    /// A plain row (Quit).
     Secondary,
 }
 
@@ -40,38 +40,25 @@ pub struct MenuButtonProps {
 impl MenuButton {
     fn scene(props: MenuButtonProps) -> impl Scene {
         let label = props.label;
-        let (width, height, border, font_size, bg, text) = match props.variant {
-            MenuButtonVariant::Stepper => {
-                (52., 52., 2., theme::FONT_2XL, theme::SURFACE, theme::TEXT)
-            }
-            MenuButtonVariant::Primary => (
-                theme::MENU_WIDTH,
-                64.,
-                0.,
-                theme::FONT_XL,
-                theme::ACCENT,
-                theme::TEXT_ON_ACCENT,
-            ),
-            MenuButtonVariant::Secondary => (
-                theme::MENU_WIDTH,
-                48.,
-                0.,
-                theme::FONT_MD,
-                theme::SURFACE_ALT,
-                theme::TEXT_MUTED,
-            ),
+        // Rows share the width of their line in proportion to `grow`.
+        let (skin, width, height, grow, font_size): (_, _, f32, f32, f32) = match props.variant {
+            MenuButtonVariant::Stepper => (theme::KEY, px(48), 48., 0., theme::FONT_LG),
+            MenuButtonVariant::Primary => (theme::ROW_ACCENT, px(0), 60., 2., theme::FONT_XL),
+            MenuButtonVariant::Secondary => (theme::ROW, px(0), 60., 1., theme::FONT_MD),
         };
+        let text = skin.idle.text;
         bsn! {
-            @theme::styled_button(theme::menu_palette(bg))
+            @theme::button(skin)
             on(on_menu_button)
             Node {
-                width: px(width),
+                width: width,
                 height: px(height),
-                border: UiRect::all(px(border)),
+                flex_grow: grow,
+                border: UiRect::new(px(3), px(1), px(1), px(1)),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
             }
-            Children [ @theme::text(label, font_size, text) ]
+            Children [ @theme::display(label, font_size, text) ]
         }
     }
 }

@@ -55,23 +55,24 @@ struct PauseButtonProps {
 
 impl PauseButton {
     fn scene(props: PauseButtonProps) -> impl Scene {
-        let (palette, text) = if props.primary {
-            (theme::BUTTON_PRIMARY, theme::TEXT_ON_ACCENT)
+        let skin = if props.primary {
+            theme::ROW_ACCENT
         } else {
-            (theme::BUTTON_SECONDARY, theme::TEXT)
+            theme::ROW
         };
+        let text = skin.idle.text;
         let label = props.label;
         bsn! {
-            @theme::styled_button(palette)
+            @theme::button(skin)
             on(on_pause_button)
             Node {
                 width: percent(100),
-                height: px(52),
-                border: UiRect::all(theme::STROKE_SM),
+                height: px(56),
+                border: UiRect::new(px(3), px(1), px(1), px(1)),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
             }
-            Children [ @theme::text(label, theme::FONT_MD, text) ]
+            Children [ @theme::display(label, theme::FONT_MD, text) ]
         }
     }
 }
@@ -86,33 +87,29 @@ fn spawn_pause_overlay(mut commands: Commands) {
             align_items: AlignItems::Center,
             position_type: PositionType::Absolute,
         }
-        BackgroundColor(theme::OVERLAY)
+        BackgroundColor(theme::BACKDROP)
         GlobalZIndex(10)
         Children [
-            // Card; keyboard focus stays inside it while paused.
+            // Panel; keyboard focus stays inside it while paused.
+            @theme::panel()
             TabGroup { modal: true }
-            Node {
-                flex_direction: FlexDirection::Column,
-                align_items: AlignItems::Center,
-                padding: UiRect::axes(theme::SP_XL, theme::SP_LG),
-                row_gap: theme::SP_LG,
-                min_width: px(300),
-                border: UiRect::all(theme::STROKE_MD),
-            }
-            BackgroundColor(theme::SURFACE)
-            BorderColor::all(theme::BORDER)
+            Node { width: px(380) }
             Children [
-                @theme::text("PAUSED", theme::FONT_4XL, theme::TEXT_ACCENT)
+                @theme::caption("SESSION ON HOLD")
+                --
+                @theme::display("PAUSED", theme::FONT_3XL, theme::VIOLET)
+                --
+                @theme::rule()
                 --
                 @PauseButton {
-                    @label: "Resume",
+                    @label: "RESUME",
                     @primary: true,
                     action: PauseAction::Resume,
                 }
                 AutoFocus
                 --
                 @PauseButton {
-                    @label: "Quit to Menu",
+                    @label: "QUIT TO MENU",
                     action: PauseAction::Quit,
                 }
             ]

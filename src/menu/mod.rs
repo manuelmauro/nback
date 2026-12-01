@@ -1,9 +1,10 @@
-//! The main menu: level selector, channel toggles, play/quit and the score
-//! history.
+//! The main menu: the title over the floating board, and a console panel
+//! with the level, the cue toggles, the score history and play/quit.
 
 use bevy::{
     input_focus::{AutoFocus, tab_navigation::TabGroup},
     prelude::*,
+    text::FontSourceTemplate,
 };
 
 use crate::{
@@ -33,12 +34,12 @@ impl Plugin for MenuPlugin {
     }
 }
 
-/// The "N-Back" label of the level selector.
+/// The "N-BACK" label of the level selector.
 #[derive(Component, Clone, Default)]
 struct LevelText;
 
 fn level_label(n: usize) -> String {
-    format!("{n}-Back")
+    format!("{n}-BACK")
 }
 
 fn update_level_text(settings: Res<GameSettings>, mut text: Single<&mut Text, With<LevelText>>) {
@@ -50,7 +51,7 @@ fn spawn_menu(mut commands: Commands, settings: Res<GameSettings>, scores: Res<S
     let quit = (!cfg!(target_arch = "wasm32")).then(|| {
         bsn_list! {
             @MenuButton {
-                @label: "Quit",
+                @label: "QUIT",
                 @variant: MenuButtonVariant::Secondary,
                 action: MenuButtonAction::Quit,
             }
@@ -65,96 +66,141 @@ fn spawn_menu(mut commands: Commands, settings: Res<GameSettings>, scores: Res<S
             height: percent(100),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
-            padding: UiRect::all(theme::SP_MD),
+            padding: UiRect::new(theme::SP_MD, theme::SP_MD, px(56), theme::SP_LG),
             row_gap: theme::SP_SM,
         }
         Children [
-            // Title
-            Node {
-                justify_content: JustifyContent::Center,
-                padding: UiRect::vertical(theme::SP_LG),
-            }
-            Children [ @theme::text("Dual-N-Back", theme::FONT_5XL, theme::ACCENT) ]
+            @title()
             --
-            @card(level_selector(settings.n))
+            // The board floats here, behind the UI.
+            Node { flex_grow: 1. }
             --
-            @card(channel_grid(&settings))
+            @theme::panel()
+            Node { width: px(theme::PANEL_WIDTH), max_width: percent(100) }
+            Children [
+                @level_selector(settings.n)
+                --
+                @theme::rule()
+                --
+                @theme::caption("CUES")
+                --
+                @channel_grid(&settings)
+                --
+                @theme::rule()
+                --
+                @scores::score_section(&scores)
+                --
+                // Actions
+                Node {
+                    flex_direction: FlexDirection::Row,
+                    column_gap: px(12),
+                    margin: UiRect::top(theme::SP_SM),
+                }
+                Children [
+                    @MenuButton {
+                        @label: "PLAY",
+                        @variant: MenuButtonVariant::Primary,
+                        action: MenuButtonAction::Play,
+                    }
+                    AutoFocus
+                    --
+                    {quit}
+                ]
+            ]
             --
-            @MenuButton {
-                @label: "PLAY",
-                @variant: MenuButtonVariant::Primary,
-                action: MenuButtonAction::Play,
-            }
-            AutoFocus
-            --
-            {quit}
-            --
-            @scores::score_section(&scores)
+            @theme::text("A S D F answer  ·  Esc pauses", theme::FONT_XS, theme::TEXT_FAINT)
+            Node { margin: UiRect::top(theme::SP_SM) }
         ]
     });
 }
 
-fn card(content: impl Scene) -> impl Scene {
+/// A kicker line and the game's name, its "N" in the accent colour.
+fn title() -> impl Scene {
+    let span = |content: &'static str, color: Color| {
+        bsn! {
+            TextSpan(content)
+            TextFont {
+                font: FontSourceTemplate::Handle(theme::FONT_DISPLAY),
+                font_size: FontSize::Px(theme::FONT_3XL),
+            }
+            TextColor(color)
+        }
+    };
     bsn! {
         Node {
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
-            width: px(theme::MENU_WIDTH),
-            padding: UiRect::all(theme::SP_LG),
-        }
-        BackgroundColor(theme::SURFACE)
-        Children [ @content ]
-    }
-}
-
-/// `-  N-Back  +`
-fn level_selector(n: usize) -> impl Scene {
-    let label = level_label(n);
-    bsn! {
-        Node {
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-            column_gap: theme::SP_LG,
+            row_gap: theme::SP_XS,
         }
         Children [
-            @MenuButton { @label: "-", action: MenuButtonAction::DecreaseN }
+            @theme::caption("WORKING MEMORY TRAINER")
             --
-            Node {
-                min_width: px(120),
-                justify_content: JustifyContent::Center,
-            }
+            @theme::display("DUAL ", theme::FONT_3XL, theme::VIOLET)
             Children [
-                @theme::text(label, theme::FONT_3XL, theme::TEXT)
-                LevelText
+                @span("N", theme::MAGENTA)
+                --
+                @span(" BACK", theme::VIOLET)
             ]
-            --
-            @MenuButton { @label: "+", action: MenuButtonAction::IncreaseN }
         ]
     }
 }
 
-/// A checkbox and label for every channel.
+/// `LEVEL        [-]  2-BACK  [+]`
+fn level_selector(n: usize) -> impl Scene {
+    let label = level_label(n);
+    bsn! {
+        Node {
+            justify_content: JustifyContent::SpaceBetween,
+            align_items: AlignItems::Center,
+        }
+        Children [
+            @theme::caption("LEVEL")
+            --
+            Node {
+                align_items: AlignItems::Center,
+                column_gap: theme::SP_MD,
+            }
+            Children [
+                @MenuButton { @label: "-", action: MenuButtonAction::DecreaseN }
+                --
+                Node {
+                    min_width: px(150),
+                    justify_content: JustifyContent::Center,
+                }
+                Children [
+                    @theme::display(label, theme::FONT_2XL, theme::TEXT)
+                    LevelText
+                ]
+                --
+                @MenuButton { @label: "+", action: MenuButtonAction::IncreaseN }
+            ]
+        ]
+    }
+}
+
+/// A toggle for every channel, two per row.
 fn channel_grid(settings: &GameSettings) -> impl Scene {
-    let cells: Vec<Box<dyn SceneList>> = Channel::ALL
+    let toggles: Vec<_> = Channel::ALL
         .into_iter()
         .map(|channel| {
             let checked = settings.channels.contains(channel);
-            let label = channel.label();
-            Box::new(bsn_list! {
-                @CueCheckbox { @checked: checked, channel: { channel } }
-                --
-                @theme::text(label, theme::FONT_LG, theme::TEXT)
-                Node { align_self: AlignSelf::Center }
-            }) as Box<dyn SceneList>
+            let label = channel.label().to_uppercase();
+            bsn! {
+                @CueCheckbox {
+                    @checked: checked,
+                    @label: label,
+                    channel: { channel },
+                }
+            }
         })
         .collect();
     bsn! {
         Node {
             display: Display::Grid,
-            grid_template_columns: { vec![GridTrack::min_content(), GridTrack::fr(1.0)] },
-            row_gap: theme::SP_MD,
-            column_gap: theme::SP_LG,
+            grid_template_columns: { vec![RepeatedGridTrack::fr(2, 1.0)] },
+            row_gap: px(10),
+            column_gap: px(10),
         }
-        Children [ {cells} ]
+        Children [ {toggles} ]
     }
 }

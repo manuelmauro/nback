@@ -1,9 +1,7 @@
 use bevy::{
-    camera::ScalingMode,
     prelude::*,
     ui::UiScale,
     window::{PrimaryWindow, WindowResolution},
-    winit::WinitSettings,
 };
 use bevy_asset_loader::loading_state::{
     LoadingState, LoadingStateAppExt, config::ConfigureLoadingState,
@@ -21,6 +19,7 @@ mod menu;
 mod nback;
 mod persistence;
 mod settings;
+mod space;
 mod splash;
 mod state;
 mod theme;
@@ -30,6 +29,7 @@ use crate::{
     game::GamePlugin,
     menu::MenuPlugin,
     persistence::PersistencePlugin,
+    space::SpacePlugin,
     splash::SplashPlugin,
     state::AppState,
 };
@@ -54,7 +54,6 @@ fn main() {
             }),
             ..default()
         }))
-        .insert_resource(ClearColor(theme::BG))
         .init_state::<AppState>()
         .add_loading_state(
             LoadingState::new(AppState::AssetLoading)
@@ -65,6 +64,7 @@ fn main() {
         .add_plugins((
             AudioPlugin,
             PersistencePlugin,
+            SpacePlugin,
             SplashPlugin,
             MenuPlugin,
             GamePlugin,
@@ -74,32 +74,8 @@ fn main() {
     #[cfg(feature = "debug")]
     app.add_plugins(debug::DebugPlugin);
 
-    app.add_systems(Startup, setup)
-        // The menu only changes on input, so it doesn't need to redraw
-        // continuously; the splash screen and the game do.
-        .add_systems(OnEnter(AppState::Menu), |mut commands: Commands| {
-            commands.insert_resource(WinitSettings::desktop_app())
-        })
-        .add_systems(OnExit(AppState::Menu), |mut commands: Commands| {
-            commands.insert_resource(WinitSettings::game())
-        })
-        .add_systems(Update, (fit_ui_scale, log_transitions))
+    app.add_systems(Update, (fit_ui_scale, log_transitions))
         .run();
-}
-
-fn setup(mut commands: Commands) {
-    let projection = Projection::Orthographic(OrthographicProjection {
-        scaling_mode: ScalingMode::AutoMin {
-            min_width: config::WORLD_SIZE,
-            min_height: config::WORLD_SIZE,
-        },
-        ..OrthographicProjection::default_2d()
-    });
-
-    commands.spawn_scene(bsn! {
-        Camera2d
-        projection
-    });
 }
 
 /// Keeps the UI scale in sync with the window size so that all `Val::Px` values
