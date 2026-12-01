@@ -203,8 +203,8 @@ const STEPS: [Step; 5] = [
     },
     Step {
         title: "CLIMB THE LEVELS",
-        body: "A game is 20 + N\u{b2} rounds of three seconds. Your score \
-               decides the next game's level. Pick the cues to train in the \
+        body: "A game is 20 rounds plus N squared, three seconds each. \
+               Your score decides the next game's level. Pick the cues to train in the \
                menu, then press PLAY.",
         visual: Visual::Levels,
         demo: Demo {
