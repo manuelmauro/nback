@@ -2,6 +2,7 @@
 //! (`main.rs`) and the Android app (a `cdylib`) share one entry point.
 
 use bevy::{
+    app::PluginGroupBuilder,
     prelude::*,
     ui::UiScale,
     window::{PrimaryWindow, WindowResolution},
@@ -47,22 +48,7 @@ pub fn main() {
     let mut app = App::new();
 
     app.add_plugins(EmbeddedAssetPlugin::default())
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                resolution: WindowResolution::new(
-                    config::REF_WIDTH as u32,
-                    config::REF_HEIGHT as u32,
-                ),
-                title: "Dual-N-Back".to_string(),
-                // In the browser: draw into the page's canvas, fill it, and
-                // keep Space and arrow keys from scrolling the page.
-                canvas: Some("#bevy".into()),
-                fit_canvas_to_parent: true,
-                prevent_default_event_handling: true,
-                ..default()
-            }),
-            ..default()
-        }))
+        .add_plugins(default_plugins())
         .init_state::<AppState>()
         .add_loading_state(
             LoadingState::new(AppState::AssetLoading)
@@ -86,6 +72,29 @@ pub fn main() {
 
     app.add_systems(Update, (fit_ui_scale, log_transitions))
         .run();
+}
+
+/// Bevy's default plugins with the window set up for desktop, browser and
+/// phone.
+fn default_plugins() -> PluginGroupBuilder {
+    let plugins = DefaultPlugins.set(WindowPlugin {
+        primary_window: Some(Window {
+            resolution: WindowResolution::new(config::REF_WIDTH as u32, config::REF_HEIGHT as u32),
+            title: "Dual-N-Back".to_string(),
+            // In the browser: draw into the page's canvas, fill it, and
+            // keep Space and arrow keys from scrolling the page.
+            canvas: Some("#bevy".into()),
+            fit_canvas_to_parent: true,
+            prevent_default_event_handling: true,
+            ..default()
+        }),
+        ..default()
+    });
+    // gilrs has no Android backend; its plugin would only log an error.
+    #[cfg(target_os = "android")]
+    return plugins.disable::<bevy::gilrs::GilrsPlugin>();
+    #[cfg(not(target_os = "android"))]
+    plugins
 }
 
 /// Keeps the UI scale in sync with the window size so that all `Val::Px` values
