@@ -9,6 +9,21 @@ public class MainActivity extends NativeActivity {
         System.loadLibrary("nback_app");
     }
 
+    /**
+     * Ends the process when the activity goes away, e.g. after the Back
+     * gesture. `NativeActivity.onDestroy` would wait for the game's thread to
+     * finish, but winit doesn't forward `onDestroy` to the game, so it never
+     * does: the main thread stays blocked, and reopening the app only shows
+     * the splash screen. Settings and scores are already saved by then.
+     */
+    @Override
+    protected void onDestroy() {
+        if (isFinishing()) {
+            System.exit(0);
+        }
+        super.onDestroy();
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
