@@ -72,6 +72,13 @@ pub fn main() {
 
     app.add_systems(Update, (fit_ui_scale, log_transitions))
         .run();
+
+    // Android keeps the process alive after the activity finishes and calls
+    // `android_main` again when the app is reopened, but winit can only
+    // create one event loop per process ("RecreationAttempt"). End the
+    // process with the game so that a reopen starts a fresh one.
+    #[cfg(target_os = "android")]
+    std::process::exit(0);
 }
 
 /// Bevy's default plugins with the window set up for desktop, browser and
