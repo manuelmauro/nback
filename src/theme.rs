@@ -8,13 +8,16 @@
 
 use bevy::{
     color::Mix,
+    input::touch::{TouchInput, TouchPhase},
     input_focus::{
         InputFocus, InputFocusVisible,
         tab_navigation::{TabIndex, TabNavigationPlugin},
     },
     picking::{
         cursor::{CursorIconPlugin, EntityCursor},
+        events::PointerPress,
         hover::Hovered,
+        pointer::PointerId,
     },
     prelude::*,
     text::{FontSourceTemplate, LetterSpacing},
@@ -419,8 +422,50 @@ impl Plugin for ThemePlugin {
     fn build(&self, app: &mut App) {
         // Pointer-click focus comes with `UiWidgetsPlugins` (part of `DefaultPlugins`).
         app.add_plugins((CursorIconPlugin, TabNavigationPlugin))
-            .add_systems(Update, animate_skins)
+            .add_observer(track_touch_presses)
+            .add_systems(Update, (release_touch_presses, animate_skins).chain())
             .add_systems(PostUpdate, update_focus_outlines);
+    }
+}
+
+/// The touch that pressed a [`Button`], so the press can be undone when that
+/// touch ends.
+#[derive(Component)]
+struct TouchPress(u64);
+
+/// Remembers which touch pressed each button.
+fn track_touch_presses(
+    press: On<PointerPress>,
+    buttons: Query<(), With<Button>>,
+    mut commands: Commands,
+) {
+    if let PointerId::Touch(id) = press.pointer.id
+        && buttons.contains(press.entity)
+    {
+        commands.entity(press.entity).insert(TouchPress(id));
+    }
+}
+
+/// Releases buttons whose touch has ended.
+///
+/// Picking sends `Press` to what the pointer hovers now but `Release` to what
+/// it hovered the frame before. A quick tap that starts and ends within one
+/// frame has no previous frame, so the button never hears the release and
+/// would stay [`Pressed`] for good.
+fn release_touch_presses(
+    mut touches: MessageReader<TouchInput>,
+    pressed: Query<(Entity, &TouchPress)>,
+    mut commands: Commands,
+) {
+    for touch in touches.read() {
+        if !matches!(touch.phase, TouchPhase::Ended | TouchPhase::Canceled) {
+            continue;
+        }
+        for (entity, press) in &pressed {
+            if press.0 == touch.id {
+                commands.entity(entity).remove::<(Pressed, TouchPress)>();
+            }
+        }
     }
 }
 
