@@ -131,6 +131,9 @@ fn spawn_camera(mut commands: Commands) {
         },
         Rig(Framing::MENU),
         Transform::from_xyz(0.0, 0.0, 10.0),
+        // MSAA makes some Android GPUs panic (bevyengine/bevy#8229).
+        #[cfg(target_os = "android")]
+        Msaa::Off,
     ));
 }
 
