@@ -97,6 +97,23 @@ web:
     (cd target/web && zip -qr ../nback-web.zip .)
     ls -lh target/web/nback_bg.wasm target/nback-web.zip
 
+# Build a debug-signed APK for arm64 phones (needs the Android SDK and NDK,
+# with ANDROID_HOME set, a JDK 17+ and `cargo install cargo-ndk`)
+android:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rustup target add aarch64-linux-android
+    cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs \
+        build --lib --profile android-release
+    (cd android && ./gradlew assembleDebug)
+    cp android/app/build/outputs/apk/debug/app-debug.apk target/nback-debug.apk
+    echo "APK: target/nback-debug.apk"
+
+# Install the debug APK on the connected device and start it
+android-run: android
+    adb install -r target/nback-debug.apk
+    adb shell am start -n dev.nutsandbolts.nback/.MainActivity
+
 # Build the browser version and serve it on http://localhost:8000
 web-serve: web
     python3 -m http.server 8000 -d target/web

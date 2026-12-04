@@ -135,10 +135,21 @@ fn is_corrupt(error: &rusqlite::Error) -> bool {
 }
 
 fn default_path() -> PathBuf {
-    dirs::data_dir()
+    data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("nback")
         .join("nback.db")
+}
+
+/// The platform data directory. Android has no XDG-style directory, so the
+/// app's private internal storage is used instead.
+fn data_dir() -> Option<PathBuf> {
+    #[cfg(target_os = "android")]
+    return bevy::android::ANDROID_APP
+        .get()
+        .and_then(|app| app.internal_data_path());
+    #[cfg(not(target_os = "android"))]
+    return dirs::data_dir();
 }
 
 /// `nback.db` → `nback.db.corrupt-<unix seconds>`

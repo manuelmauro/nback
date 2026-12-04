@@ -5,6 +5,13 @@ edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+# The game is a library so Android can load it as a shared object; `main.rs`
+# is the desktop and web entry point. A name apart from the binary's keeps
+# the wasm build from emitting two `nback.wasm` files.
+[lib]
+name = "nback_app"
+crate-type = ["lib", "cdylib"]
+
 [features]
 default = []
 debug = ["bevy_egui"]
@@ -41,8 +48,17 @@ bevy_seedling = { version = "0.9.0", default-features = false, features = [
 rand = "0.10.4"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-dirs = "7.0"
 rusqlite = { version = "0.43", features = ["bundled", "fallible_uint"] }
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
+dirs = "7.0"
+
+# The APK's activity is a plain `NativeActivity` (see android/), so no
+# AndroidX libraries are needed.
+[target.'cfg(target_os = "android")'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = [
+    "android-native-activity",
+] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4.3", features = ["wasm_js"] }
@@ -53,6 +69,14 @@ web-sys = { version = "0.3.107", features = ["Storage", "Window"] }
 
 [workspace]
 resolver = "2"
+exclude = ["patches"]
+
+# wgpu-hal 30.0.2 with gfx-rs/wgpu#10264 backported: its Vulkan backend
+# panics when a Mali GPU driver reports a descriptor pool full or fragmented
+# (gfx-rs/wgpu#10263), crashing the Android app seconds after start. Drop
+# this once Bevy depends on a wgpu-hal release that includes the fix.
+[patch.crates-io]
+wgpu-hal = { path = "patches/wgpu-hal" }
 
 [profile.dev]
 opt-level = 1
@@ -70,6 +94,15 @@ panic = "abort"
 # Not `true`: full stripping also drops the target_features section that
 # wasm-bindgen reads.
 strip = "debuginfo"
+
+# The Rust library inside the APK (`just android`): full speed, but fat LTO
+# and a single codegen unit keep the shared object small.
+[profile.android-release]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
 
 [dev-dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
