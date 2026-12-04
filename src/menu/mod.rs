@@ -58,14 +58,23 @@ fn spawn_menu(
     scores: Res<ScoreHistory>,
     muted: Res<Muted>,
 ) {
-    // Quitting would only freeze the page in a browser.
-    let quit = (!cfg!(target_arch = "wasm32")).then(|| {
+    // Quitting would only freeze the page in a browser, and Android apps
+    // are left with the system's back and home gestures, not a button.
+    let quit = (!cfg!(any(target_arch = "wasm32", target_os = "android"))).then(|| {
         bsn_list! {
             @MenuButton {
                 @label: "QUIT",
                 @variant: MenuButtonVariant::Secondary,
                 action: MenuButtonAction::Quit,
             }
+        }
+    });
+
+    // Keyboard shortcuts mean nothing on a phone.
+    let shortcuts = (!cfg!(target_os = "android")).then(|| {
+        bsn_list! {
+            @theme::text("A S D F answer  ·  Esc pauses  ·  M music", theme::FONT_XS, theme::TEXT_FAINT)
+            Node { margin: UiRect::top(theme::SP_SM) }
         }
     });
 
@@ -135,8 +144,7 @@ fn spawn_menu(
                 ]
             ]
             --
-            @theme::text("A S D F answer  ·  Esc pauses  ·  M music", theme::FONT_XS, theme::TEXT_FAINT)
-            Node { margin: UiRect::top(theme::SP_SM) }
+            {shortcuts}
         ]
     });
 }

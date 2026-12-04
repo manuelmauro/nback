@@ -46,10 +46,21 @@ pub fn answer_button(channel: Channel) -> impl Scene {
 }
 
 impl AnswerButton {
-    /// The channel's name over its key cap.
+    /// The channel's name over its key cap (none on Android).
     fn scene(props: AnswerButtonProps) -> impl Scene {
         let label = props.label;
         let key = props.key;
+        // Keyboard shortcuts mean nothing on a phone.
+        let key_cap = (!cfg!(target_os = "android")).then(|| {
+            bsn_list! {
+                Node {
+                    padding: UiRect::axes(px(8), px(1)),
+                    border: UiRect::all(px(1)),
+                }
+                BorderColor::all(theme::EDGE)
+                Children [ @theme::display(key, theme::FONT_XS, theme::TEXT_MUTED) ]
+            }
+        });
         bsn! {
             @theme::button(theme::ANSWER)
             Node {
@@ -66,12 +77,7 @@ impl AnswerButton {
             Children [
                 @theme::display(label, theme::FONT_SM, theme::TEXT)
                 --
-                Node {
-                    padding: UiRect::axes(px(8), px(1)),
-                    border: UiRect::all(px(1)),
-                }
-                BorderColor::all(theme::EDGE)
-                Children [ @theme::display(key, theme::FONT_XS, theme::TEXT_MUTED) ]
+                {key_cap}
             ]
         }
     }
