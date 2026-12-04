@@ -22,6 +22,7 @@ mod menu;
 mod music;
 mod nback;
 mod persistence;
+mod safe_area;
 mod settings;
 mod space;
 mod splash;
@@ -35,6 +36,7 @@ use crate::{
     menu::MenuPlugin,
     music::MusicPlugin,
     persistence::PersistencePlugin,
+    safe_area::SafeAreaPlugin,
     space::SpacePlugin,
     splash::SplashPlugin,
     state::AppState,
@@ -58,6 +60,7 @@ pub fn main() {
         )
         .add_plugins((
             PersistencePlugin,
+            SafeAreaPlugin,
             SpacePlugin,
             SplashPlugin,
             MenuPlugin,

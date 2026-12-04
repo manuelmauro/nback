@@ -12,7 +12,9 @@ use crate::{
     history::ScoreHistory,
     music::{Muted, music_toggle},
     nback::Channel,
+    safe_area::SafeAreaRoot,
     settings::GameSettings,
+    space::BoardSlot,
     state::AppState,
     theme,
 };
@@ -80,13 +82,15 @@ fn spawn_menu(
 
     commands.spawn_scene(bsn! {
         DespawnOnExit::<AppState>(AppState::Menu)
+        SafeAreaRoot
         TabGroup
         Node {
             width: percent(100),
             height: percent(100),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
-            padding: UiRect::new(theme::SP_MD, theme::SP_MD, px(56), theme::SP_LG),
+            // Top: clear of the corner buttons (16 + 40), plus a gap.
+            padding: UiRect::new(theme::SP_MD, theme::SP_MD, px(68), theme::SP_LG),
             row_gap: theme::SP_SM,
         }
         Children [
@@ -109,6 +113,7 @@ fn spawn_menu(
             @title()
             --
             // The board floats here, behind the UI.
+            BoardSlot
             Node { flex_grow: 1. }
             --
             @theme::panel()
