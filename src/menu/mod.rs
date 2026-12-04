@@ -12,6 +12,7 @@ use crate::{
     history::ScoreHistory,
     music::{Muted, music_toggle},
     nback::Channel,
+    safe_area::SafeAreaRoot,
     settings::GameSettings,
     state::AppState,
     theme,
@@ -80,6 +81,7 @@ fn spawn_menu(
 
     commands.spawn_scene(bsn! {
         DespawnOnExit::<AppState>(AppState::Menu)
+        SafeAreaRoot
         TabGroup
         Node {
             width: percent(100),

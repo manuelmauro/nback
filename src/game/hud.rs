@@ -1,6 +1,6 @@
 use bevy::{input_focus::tab_navigation::TabGroup, prelude::*, ui_widgets::Activate};
 
-use crate::{settings::GameSettings, state::AppState, theme};
+use crate::{safe_area::SafeAreaRoot, settings::GameSettings, state::AppState, theme};
 
 use super::{
     GameSystems,
@@ -37,6 +37,7 @@ fn spawn_hud(mut commands: Commands, settings: Res<GameSettings>) {
 
     commands.spawn_scene(bsn! {
         DespawnOnExit::<AppState>(AppState::Game)
+        SafeAreaRoot
         TabGroup
         Node {
             width: percent(100),

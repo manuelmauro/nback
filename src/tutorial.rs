@@ -15,6 +15,7 @@ use bevy::{
 use crate::{
     game::session::CueShown,
     nback::{Channel, ChannelSet, Cue, Letter, Position, Shape, stimulus::Hue},
+    safe_area::SafeAreaRoot,
     space::Tile,
     state::AppState,
     theme,
@@ -320,6 +321,7 @@ fn spawn_page(mut commands: Commands, page: Res<Page>) {
     commands.spawn_scene(bsn! {
         PageRoot
         DespawnOnExit::<AppState>(AppState::Tutorial)
+        SafeAreaRoot
         TabGroup
         Node {
             width: percent(100),
