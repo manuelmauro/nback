@@ -14,7 +14,9 @@ jobs:
   check:
     name: Format, Clippy, Test
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Two clippy runs and the test build take over 30 minutes without a warm
+    # cache (e.g. after the runner's Rust environment hash changes).
+    timeout-minutes: 60
     steps:
       - name: Checkout sources
         uses: actions/checkout@v7
