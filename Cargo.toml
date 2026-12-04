@@ -53,6 +53,14 @@ web-sys = { version = "0.3.107", features = ["Storage", "Window"] }
 
 [workspace]
 resolver = "2"
+exclude = ["patches"]
+
+# wgpu-hal 30.0.2 with gfx-rs/wgpu#10264 backported: its Vulkan backend
+# panics when a Mali GPU driver reports a descriptor pool full or fragmented
+# (gfx-rs/wgpu#10263), crashing the Android app seconds after start. Drop
+# this once Bevy depends on a wgpu-hal release that includes the fix.
+[patch.crates-io]
+wgpu-hal = { path = "patches/wgpu-hal" }
 
 [profile.dev]
 opt-level = 1
