@@ -15,6 +15,7 @@ use bevy::{
 use crate::{
     game::session::CueShown,
     nback::{Channel, ChannelSet, Cue, Letter, Position, Shape, stimulus::Hue},
+    settings::GameSettings,
     space::Tile,
     state::AppState,
     theme,
@@ -28,7 +29,10 @@ pub struct TutorialPlugin;
 impl Plugin for TutorialPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Page>()
-            .add_systems(OnEnter(AppState::Tutorial), (reset, spawn_page).chain())
+            .add_systems(
+                OnEnter(AppState::Tutorial),
+                (reset, spawn_page, mark_seen).chain(),
+            )
             .add_systems(
                 Update,
                 (
@@ -255,6 +259,14 @@ fn reset(mut page: ResMut<Page>) {
         timer: Timer::from_seconds(STEP_SECONDS, TimerMode::Repeating),
         ..default()
     };
+}
+
+/// Remembers that the player has seen "How to play", however they got here,
+/// so that PLAY no longer shows it first.
+fn mark_seen(mut settings: ResMut<GameSettings>) {
+    if !settings.seen_tutorial {
+        settings.seen_tutorial = true;
+    }
 }
 
 fn rebuild_on_page_change(
