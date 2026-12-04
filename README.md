@@ -45,6 +45,7 @@ Settings and scores are saved automatically:
   macOS, `%APPDATA%` on Windows). An unreadable database is renamed to
   `nback.db.corrupt-<timestamp>` and a fresh one is created.
 - **Browser:** the page's `localStorage`.
+- **Android:** an SQLite database in the app's private storage.
 
 ## Building
 
@@ -70,6 +71,34 @@ then opens full screen from the home screen and starts offline from the last
 copy it loaded. The shell lives in `wasm/` (`manifest.webmanifest`, `sw.js`
 and `icons/`). Pages embedded in another site, such as itch.io's player, can't
 be installed.
+
+### Android
+
+Building the APK needs the Android SDK and NDK (with `ANDROID_HOME` set), a
+JDK 17+ and `cargo install cargo-ndk`. The game is built as a native library
+(`android-release` profile) and packaged by the Gradle project in `android/`.
+
+```bash
+just android         # debug-signed APK in target/nback-debug.apk
+just android-run     # ... installed and started on the connected device
+just android-release # signed release APK in target/nback-release.apk
+```
+
+`just android-release` signs with the keystore given by `ANDROID_KEYSTORE_PATH`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+The release workflow (`.github/workflows/release.yaml`) builds it for every
+`v*` tag and attaches it to the GitHub release, with the version taken from
+the tag. It needs these repository secrets, and is skipped without them:
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | the keystore file, base64-encoded |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore's password |
+| `ANDROID_KEY_ALIAS` | the signing key's alias |
+| `ANDROID_KEY_PASSWORD` | the signing key's password |
+
+Keep the keystore safe: updates to an installed app must be signed with the
+same key.
 
 ## Contributing
 

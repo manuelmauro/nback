@@ -97,17 +97,33 @@ web:
     (cd target/web && zip -qr ../nback-web.zip .)
     ls -lh target/web/nback_bg.wasm target/nback-web.zip
 
-# Build a debug-signed APK for arm64 phones (needs the Android SDK and NDK,
-# with ANDROID_HOME set, a JDK 17+ and `cargo install cargo-ndk`)
-android:
-    #!/usr/bin/env bash
-    set -euo pipefail
+# Build the game's native library for arm64 Android into the Gradle project
+# (needs the Android SDK and NDK, with ANDROID_HOME set, a JDK 17+ and
+# `cargo install cargo-ndk`)
+android-lib:
     rustup target add aarch64-linux-android
     cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs \
         build --lib --profile android-release
-    (cd android && ./gradlew assembleDebug)
+
+# Build a debug-signed APK for arm64 phones
+android: android-lib
+    cd android && ./gradlew assembleDebug
     cp android/app/build/outputs/apk/debug/app-debug.apk target/nback-debug.apk
-    echo "APK: target/nback-debug.apk"
+    @echo "APK: target/nback-debug.apk"
+
+# Build a release APK, signed with the keystore in ANDROID_KEYSTORE_PATH
+# (plus ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)
+android-release:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -z "${ANDROID_KEYSTORE_PATH:-}" ]; then
+        echo "ANDROID_KEYSTORE_PATH is not set: cannot sign the release APK" >&2
+        exit 1
+    fi
+    just android-lib
+    (cd android && ./gradlew assembleRelease)
+    cp android/app/build/outputs/apk/release/app-release.apk target/nback-release.apk
+    echo "APK: target/nback-release.apk"
 
 # Install the debug APK on the connected device and start it
 android-run: android
