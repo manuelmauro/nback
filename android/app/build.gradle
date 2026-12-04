@@ -11,10 +11,33 @@ android {
         // AAudio (sound) needs API 26.
         minSdk 26
         targetSdk 36
-        versionCode 1
-        versionName '1.0.0'
+        // Release CI passes these from the tag (see release.yaml).
+        versionCode((project.findProperty('versionCode') ?: '1') as Integer)
+        versionName(project.findProperty('versionName') ?: '1.0.0')
         ndk {
             abiFilters 'arm64-v8a'
+        }
+    }
+
+    // Release builds are signed when the keystore is given through the
+    // environment (`just android-release`, release CI); otherwise Gradle
+    // leaves them unsigned.
+    def keystore = System.getenv('ANDROID_KEYSTORE_PATH')
+    signingConfigs {
+        release {
+            if (keystore) {
+                storeFile file(keystore)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (keystore) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
@@ -32,5 +55,6 @@ android {
     }
 
     // The Rust library (`libnback_app.so`) is built into src/main/jniLibs by
-    // `just android`; all game assets are embedded in it.
+    // `just android` / `just android-release`; all game assets are embedded
+    // in it.
 }

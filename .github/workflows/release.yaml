@@ -56,6 +56,83 @@ jobs:
           overwrite: true
 
 
+  check-if-android-signing-is-configured:
+    runs-on: ubuntu-latest
+    outputs:
+      should-build: ${{ steps.check-secret.outputs.has-keystore }}
+    steps:
+      - id: check-secret
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" ]]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; skipping the Android release"
+            echo "has-keystore=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "has-keystore=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Build a signed APK for arm64 phones. Not uploaded as an artifact, so the
+  # itch.io job (which pushes every artifact) leaves it out.
+  release-android:
+    runs-on: ubuntu-latest
+    needs: check-if-android-signing-is-configured
+    if: ${{ needs.check-if-android-signing-is-configured.outputs.should-build == 'yes' }}
+
+    steps:
+      - uses: olegtarasov/get-tag@v2.1.4
+        id: get_version
+      - uses: actions/checkout@v7
+        with:
+          lfs: ${{ env.use_git_lfs }}
+      - name: Install the toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Install just
+        uses: extractions/setup-just@v4
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Install JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Decode the keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+
+      # vMAJOR.MINOR.PATCH -> versionName MAJOR.MINOR.PATCH and a versionCode
+      # that grows with every release.
+      - name: Derive the app version from the tag
+        env:
+          TAG: ${{ steps.get_version.outputs.tag }}
+        run: |
+          version="${TAG#v}"
+          IFS=. read -r major minor patch <<< "${version%%-*}"
+          echo "ORG_GRADLE_PROJECT_versionName=$version" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_versionCode=$((major * 10000 + minor * 100 + patch))" >> "$GITHUB_ENV"
+
+      - name: Build and sign the APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        # The runner image ships the Android SDK and NDK.
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" just android-release
+
+      - name: Upload the APK to the release
+        if: ${{ env.add_binaries_to_github_release == 'true' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: target/nback-release.apk
+          asset_name: ${{ env.binary }}-android-${{ steps.get_version.outputs.tag }}.apk
+          tag: ${{ github.ref }}
+          overwrite: true
+
+
   check-if-upload-to-itch-is-configured:
     runs-on: ubuntu-latest
     outputs:
