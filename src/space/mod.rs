@@ -10,6 +10,7 @@ use bevy::{
     core_pipeline::tonemapping::Tonemapping,
     post_process::{bloom::Bloom, effect_stack::Vignette},
     prelude::*,
+    ui::UiGlobalTransform,
     window::PrimaryWindow,
 };
 
@@ -35,6 +36,13 @@ impl Plugin for SpacePlugin {
             .add_systems(Update, follow_rig);
     }
 }
+
+/// The free space of a screen's layout where the board should float. The
+/// camera centres the board in it, on any window shape, but keeps it no
+/// higher than the screen's framing puts it, and clear of what comes below
+/// the slot.
+#[derive(Component, Clone, Default)]
+pub struct BoardSlot;
 
 /// Vertical field of view of the camera.
 const FOV: f32 = 0.6;
@@ -131,6 +139,9 @@ fn spawn_camera(mut commands: Commands) {
         },
         Rig(Framing::MENU),
         Transform::from_xyz(0.0, 0.0, 10.0),
+        // MSAA makes some Android GPUs panic (bevyengine/bevy#8229).
+        #[cfg(target_os = "android")]
+        Msaa::Off,
     ));
 }
 
@@ -140,14 +151,28 @@ fn follow_rig(
     state: Res<State<AppState>>,
     window: Single<&Window, With<PrimaryWindow>>,
     camera: Single<(&mut Rig, &mut Transform)>,
+    slot: Option<Single<(&ComputedNode, &UiGlobalTransform), With<BoardSlot>>>,
 ) {
     let (mut rig, mut transform) = camera.into_inner();
-    let target = Framing::for_state(*state.get());
+    let aspect = (window.width() / window.height().max(1.0)).max(0.1);
+    let mut target = Framing::for_state(*state.get());
+    if let Some(slot) = slot {
+        let (node, slot_transform) = *slot;
+        let height = window.physical_height() as f32;
+        if node.size().y > 0.0 && height > 0.0 {
+            // Physical pixels from the top to normalized device coordinates.
+            let to_ndc = |y: f32| 1.0 - 2.0 * y / height;
+            let middle = slot_transform.translation.y;
+            let bottom = middle + node.size().y / 2.0;
+            // The board's half height on screen; see `distance` below.
+            let half = target.size.min(0.8 * aspect);
+            target.center = to_ndc(middle).max(to_ndc(bottom) + half).min(target.center);
+        }
+    }
     let t = 1.0 - (-RIG_EASE_RATE * time.delta_secs()).exp();
     rig.0 = rig.0.lerp(target, t);
     let framing = rig.0;
 
-    let aspect = (window.width() / window.height().max(1.0)).max(0.1);
     let tan_half = (FOV / 2.0).tan();
     let radius = board::RADIUS;
     // Far enough that the board is at most `size` tall and always fits

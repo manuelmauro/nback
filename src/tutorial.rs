@@ -15,6 +15,7 @@ use bevy::{
 use crate::{
     game::session::CueShown,
     nback::{Channel, ChannelSet, Cue, Letter, Position, Shape, stimulus::Hue},
+    safe_area::SafeAreaRoot,
     settings::GameSettings,
     space::Tile,
     state::AppState,
@@ -54,6 +55,23 @@ struct Page {
     shown: usize,
     timer: Timer,
 }
+
+// Keyboard shortcuts mean nothing on a phone, so Android's text leaves them
+// out.
+const SPOT_THE_REPEAT: &str = if cfg!(target_os = "android") {
+    "At level N, press POSITION when the tile lands where it was N rounds \
+     ago. Here N is 2: compare with the grid two back."
+} else {
+    "At level N, press POSITION (A) when the tile lands where it was N \
+     rounds ago. Here N is 2: compare with the grid two back."
+};
+const FOUR_KINDS_OF_CUE: &str = if cfg!(target_os = "android") {
+    "The colour, the shape and a spoken letter can repeat too, each with \
+     its own button. Here N is 1: compare with the round just before."
+} else {
+    "The colour (S), the shape (D) and a spoken letter (F) can repeat too, \
+     each on its own key. Here N is 1: compare with the round just before."
+};
 
 /// What a step teaches, and how it shows it.
 struct Step {
@@ -172,8 +190,7 @@ const STEPS: [Step; 5] = [
     },
     Step {
         title: "SPOT THE REPEAT",
-        body: "At level N, press POSITION (A) when the tile lands where it \
-               was N rounds ago. Here N is 2: compare with the grid two back.",
+        body: SPOT_THE_REPEAT,
         visual: Visual::StripAndKeys,
         demo: Demo {
             n: 2,
@@ -183,9 +200,7 @@ const STEPS: [Step; 5] = [
     },
     Step {
         title: "FOUR KINDS OF CUE",
-        body: "The colour (S), the shape (D) and a spoken letter (F) can \
-               repeat too, each on its own key. Here N is 1: compare with \
-               the round just before.",
+        body: FOUR_KINDS_OF_CUE,
         visual: Visual::StripAndKeys,
         demo: Demo {
             n: 1,
@@ -318,6 +333,7 @@ fn spawn_page(mut commands: Commands, page: Res<Page>) {
     commands.spawn_scene(bsn! {
         PageRoot
         DespawnOnExit::<AppState>(AppState::Tutorial)
+        SafeAreaRoot
         TabGroup
         Node {
             width: percent(100),
@@ -500,8 +516,8 @@ fn strip(count: usize) -> impl Scene {
     }
 }
 
-/// The answer keys of the demonstrated channels; the letter's key stays
-/// dark, as the demonstration is silent.
+/// The answer keys of the demonstrated channels (no key letters on
+/// Android); the letter's key stays dark, as the demonstration is silent.
 fn keys(demonstrated: ChannelSet) -> impl Scene {
     let keys: Vec<_> = Channel::ALL
         .into_iter()
@@ -519,6 +535,8 @@ fn keys(demonstrated: ChannelSet) -> impl Scene {
             } else {
                 theme::TEXT_FAINT
             };
+            let key = (!cfg!(target_os = "android"))
+                .then(|| bsn_list! { @theme::display(key, theme::FONT_SM, text) });
             bsn! {
                 KeyLight { channel: { channel } }
                 Node {
@@ -537,7 +555,7 @@ fn keys(demonstrated: ChannelSet) -> impl Scene {
                 Children [
                     @theme::display(label, theme::FONT_XS, text)
                     --
-                    @theme::display(key, theme::FONT_SM, text)
+                    {key}
                 ]
             }
         })

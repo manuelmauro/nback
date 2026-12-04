@@ -10,6 +10,7 @@
 use bevy::{
     ecs::error::{BevyError, ErrorContext, match_severity, warn as warn_error},
     prelude::*,
+    window::AppLifecycle,
 };
 use bevy_seedling::{platform::cpal::StartStreamError, prelude::*};
 
@@ -43,6 +44,7 @@ impl Plugin for MusicPlugin {
                 (
                     mute_key.run_if(not(in_state(AppState::AssetLoading))),
                     update_toggle_labels.run_if(resource_changed::<Muted>),
+                    silence_in_background,
                 ),
             );
     }
@@ -109,6 +111,36 @@ fn fade_to_screen(
         DurationSeconds(FADE_SECONDS),
         &mut events,
     );
+}
+
+/// Silences all sound while the app is in the background. Firewheel's audio
+/// thread keeps playing when Android suspends the app, so the main bus is
+/// muted in the last update before suspension (which Bevy runs with
+/// `Suspended`) and restored on the way back. The player's own mute is left
+/// alone.
+fn silence_in_background(
+    mut lifecycle: MessageReader<AppLifecycle>,
+    mut main_bus: Single<&mut VolumeNode, With<MainBus>>,
+    mut saved: Local<Option<Volume>>,
+) {
+    for event in lifecycle.read() {
+        match event {
+            AppLifecycle::WillSuspend | AppLifecycle::Suspended => {
+                if saved.is_none() {
+                    info!("app in the background: sound off");
+                    *saved = Some(main_bus.volume);
+                    main_bus.volume = Volume::SILENT;
+                }
+            }
+            AppLifecycle::WillResume | AppLifecycle::Running => {
+                if let Some(volume) = saved.take() {
+                    info!("app back in the foreground: sound on");
+                    main_bus.volume = volume;
+                }
+            }
+            AppLifecycle::Idle => {}
+        }
+    }
 }
 
 fn mute_key(keyboard: Res<ButtonInput<KeyCode>>, mut commands: Commands) {

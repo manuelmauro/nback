@@ -2,6 +2,7 @@ use bevy::{
     input_focus::{AutoFocus, tab_navigation::TabGroup},
     prelude::*,
     ui_widgets::Activate,
+    window::AppLifecycle,
 };
 
 use crate::{
@@ -18,8 +19,11 @@ pub struct PausePlugin;
 
 impl Plugin for PausePlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, toggle_pause.run_if(in_state(AppState::Game)))
-            .add_systems(OnEnter(GamePhase::Paused), spawn_pause_overlay);
+        app.add_systems(
+            Update,
+            (toggle_pause, pause_in_background).run_if(in_state(AppState::Game)),
+        )
+        .add_systems(OnEnter(GamePhase::Paused), spawn_pause_overlay);
     }
 }
 
@@ -34,6 +38,21 @@ fn toggle_pause(
             GamePhase::Playing => GamePhase::Paused,
             GamePhase::Paused => GamePhase::Playing,
         });
+    }
+}
+
+/// Pauses the game when the app goes to the background (on Android, the
+/// home or recents gesture), so the player comes back to the pause card
+/// instead of a game that ran on without them.
+fn pause_in_background(
+    mut lifecycle: MessageReader<AppLifecycle>,
+    mut next: ResMut<NextState<GamePhase>>,
+) {
+    if lifecycle
+        .read()
+        .any(|event| matches!(event, AppLifecycle::WillSuspend | AppLifecycle::Suspended))
+    {
+        next.set(GamePhase::Paused);
     }
 }
 
