@@ -19,8 +19,9 @@ export CARGO_TARGET_DIR="$SRCROOT/../target"
 
 # Xcode puts its own toolchain first in PATH, which breaks linking build
 # scripts for the Mac ("ld: library 'System' not found",
-# rust-lang/rust#80817). Use the system's cc, and find cargo.
-export PATH="$HOME/.cargo/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin"
+# rust-lang/rust#80817). Put cargo and the system's cc first, and keep the
+# rest of PATH after them for wherever else cargo may be installed (CI).
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:$PATH"
 cd "$SRCROOT/.."
 
 EXECUTABLES=()

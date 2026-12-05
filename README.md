@@ -75,7 +75,11 @@ lifecycle, game results) at `info`; other crates only log warnings and
 errors. `RUST_LOG` adds to that filter, e.g. per-round detail and storage
 outcomes with `RUST_LOG=nback_app=debug just dev`, or wgpu's own logs with
 `RUST_LOG=wgpu=info`. On Android the same logs go to logcat:
-`adb logcat --pid=$(adb shell pidof dev.nutsandbolts.nback)`.
+`adb logcat --pid=$(adb shell pidof dev.nutsandbolts.nback)`. On the iOS
+simulator, launch with `SIMCTL_CHILD_RUST_LOG=nback_app=debug` and read the
+unified log with `xcrun simctl spawn booted log stream --level debug
+--predicate 'sender == "nback"'`: without `--level debug` (or `--debug
+--info` for `log show`) Apple's log hides debug lines.
 
 The browser version is an installable web app, deployed to [GitHub Pages][play it online]
 on every push to `main` (`.github/workflows/pages.yaml`). Served over HTTPS
