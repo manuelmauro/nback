@@ -145,8 +145,10 @@ ios-sim-run: ios-sim
     if [ -z "$device" ]; then
         device="$(xcrun simctl list devices available | grep -m1 iPhone | grep -Eo '[0-9A-F-]{36}')"
         xcrun simctl boot "$device"
-        open -a Simulator
     fi
+    # Xcode 27 replaced Simulator.app with DeviceHub; without either window
+    # the simulator runs headless (the game's audio still plays).
+    open -a "$(xcode-select -p)/../Applications/DeviceHub.app" 2>/dev/null || open -a Simulator
     xcrun simctl install "$device" ios/build/Build/Products/Debug-iphonesimulator/nback.app
     xcrun simctl launch --console-pty "$device" dev.nutsandbolts.nback
 
