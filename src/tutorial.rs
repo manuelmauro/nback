@@ -39,6 +39,7 @@ impl Plugin for TutorialPlugin {
                 (
                     rebuild_on_page_change.run_if(resource_changed::<Page>),
                     play_demo,
+                    draw_strip,
                     leave_on_escape,
                 )
                     .chain()
@@ -465,9 +466,33 @@ fn visual(visual: Visual, demo: &Demo) -> Box<dyn SceneList> {
     }
 }
 
+/// Side of a square of a mini grid.
+const CELL: f32 = 22.0;
+/// Width of a mini grid: three squares, two gaps, the padding and the border.
+const GRID: f32 = 3.0 * CELL + 2.0 * 3.0 + 2.0 * 6.0 + 2.0;
+/// Space between two slots of the strip.
+const SLOT_GAP: f32 = 20.0;
+/// How far a grid moves to go from one slot to the next.
+const SLOT: f32 = GRID + SLOT_GAP;
+/// Room left around the grids by the strip's clipping.
+const CLIP_SLACK: f32 = 2.0;
+/// Seconds the strip takes to slide one slot to the left on a new cue.
+const SLIDE_SECONDS: f32 = 0.35;
+
+/// The row of mini grids that slides left under the fixed slot captions.
+#[derive(Component, Clone, Default)]
+struct StripReel {
+    /// The number of slots on screen.
+    count: usize,
+}
+
 /// The current round and the `count - 1` before it, oldest on the left.
+///
+/// The captions stay put; under them, a clipped reel holds one extra grid on
+/// the left, the round that just left the strip, so that every new cue can
+/// slide the whole reel one slot over (see [`draw_strip`]).
 fn strip(count: usize) -> impl Scene {
-    let grids: Vec<_> = (0..count)
+    let captions: Vec<_> = (0..count)
         .rev()
         .map(|age| {
             let label = match age {
@@ -475,45 +500,64 @@ fn strip(count: usize) -> impl Scene {
                 1 => "1 BACK".to_string(),
                 n => format!("{n} BACK"),
             };
-            let cells: Vec<_> = (0..9usize)
-                .map(|position| {
-                    bsn! {
-                        MiniCell { age: {age}, position: {position} }
-                        Node { width: px(22), height: px(22) }
-                        BackgroundColor(theme::EDGE_FAINT)
-                    }
-                })
-                .collect();
             bsn! {
+                Node { width: px(GRID), justify_content: JustifyContent::Center }
+                Children [ @theme::caption(label) ]
+            }
+        })
+        .collect();
+    let grids: Vec<_> = (0..=count).rev().map(mini_grid).collect();
+    // A little wider than the grids, so that rounding to whole pixels never
+    // shaves the border off the oldest one.
+    let width = count as f32 * SLOT - SLOT_GAP + 2.0 * CLIP_SLACK;
+    bsn! {
+        Node {
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Center,
+            row_gap: px(6),
+        }
+        Children [
+            Node { column_gap: px(SLOT_GAP) }
+            Children [ {captions} ]
+            --
+            Node { width: px(width), overflow: Overflow::clip() }
+            Children [
+                StripReel { count: {count} }
                 Node {
-                    flex_direction: FlexDirection::Column,
-                    align_items: AlignItems::Center,
-                    row_gap: px(6),
+                    flex_shrink: 0.,
+                    margin: UiRect::left(px(CLIP_SLACK)),
+                    column_gap: px(SLOT_GAP),
                 }
-                Children [
-                    @theme::caption(label)
-                    --
-                    MiniGrid { age: {age} }
-                    Node {
-                        display: Display::Grid,
-                        grid_template_columns: { vec![RepeatedGridTrack::px(3, 22.0)] },
-                        row_gap: px(3),
-                        column_gap: px(3),
-                        padding: UiRect::all(px(6)),
-                        border: UiRect::all(px(1)),
-                    }
-                    BorderColor::all(theme::EDGE)
-                    Children [ {cells} ]
-                ]
+                Children [ {grids} ]
+            ]
+        ]
+    }
+}
+
+/// The mini grid showing the round `age` rounds old.
+fn mini_grid(age: usize) -> impl Scene {
+    let cells: Vec<_> = (0..9usize)
+        .map(|position| {
+            bsn! {
+                MiniCell { age: {age}, position: {position} }
+                Node { width: px(CELL), height: px(CELL) }
+                BackgroundColor(theme::EDGE_FAINT)
             }
         })
         .collect();
     bsn! {
+        MiniGrid { age: {age} }
         Node {
-            justify_content: JustifyContent::Center,
-            column_gap: px(20),
+            flex_shrink: 0.,
+            display: Display::Grid,
+            grid_template_columns: { vec![RepeatedGridTrack::px(3, CELL)] },
+            row_gap: px(3),
+            column_gap: px(3),
+            padding: UiRect::all(px(6)),
+            border: UiRect::all(px(1)),
         }
-        Children [ {grids} ]
+        BorderColor::all(theme::EDGE)
+        Children [ {cells} ]
     }
 }
 
@@ -643,14 +687,12 @@ fn levels() -> impl Scene {
     }
 }
 
-/// Plays the step's cue sequence on the board's tile and mirrors it in the
-/// strip and the keys.
+/// Plays the step's cue sequence on the board's tile and lights the keys
+/// that match.
 fn play_demo(
     time: Res<Time>,
     mut page: ResMut<Page>,
     tile: Single<Entity, With<Tile>>,
-    mut cells: Query<(&MiniCell, &mut BackgroundColor), Without<KeyLight>>,
-    mut grids: Query<(&MiniGrid, &mut BorderColor), Without<KeyLight>>,
     mut keys: Query<(
         &KeyLight,
         &mut BorderColor,
@@ -681,26 +723,6 @@ fn play_demo(
     });
 
     let matches = demo.matches(index);
-    let neutral = !demo.channels.contains(Channel::Color);
-    for (cell, mut bg) in &mut cells {
-        // Before the sequence has that many rounds, older grids stay empty.
-        let lit = index >= cell.age && {
-            let cue = demo.cue(index - cell.age);
-            cue.position.index() == cell.position
-        };
-        bg.0 = if !lit {
-            theme::EDGE_FAINT
-        } else if neutral {
-            theme::TILE_NEUTRAL
-        } else {
-            theme::TILE_COLORS[demo.cue(index - cell.age).hue.index()]
-        };
-    }
-    let compared = demo.n.max(1);
-    for (grid, mut border) in &mut grids {
-        let paired = !matches.is_empty() && (grid.age == 0 || grid.age == compared);
-        *border = BorderColor::all(if paired { theme::MINT } else { theme::EDGE });
-    }
     for (key, mut border, mut bg, mut shadow) in &mut keys {
         let on = matches.contains(key.channel);
         *border = BorderColor::all(if on { theme::MINT } else { theme::EDGE });
@@ -713,6 +735,70 @@ fn play_demo(
             style.color = if on { theme::GLOW_MINT } else { Color::NONE };
         }
     }
+}
+
+/// Mirrors the demonstration in the strip: each new cue slides the grids one
+/// slot to the left, the oldest fading out and the new one fading in as NOW.
+fn draw_strip(
+    page: Res<Page>,
+    mut reels: Query<(&StripReel, &mut Node)>,
+    mut grids: Query<(&MiniGrid, &mut BorderColor)>,
+    mut cells: Query<(&MiniCell, &mut BackgroundColor)>,
+) {
+    let Some(index) = page.shown.checked_sub(1) else {
+        return;
+    };
+    let demo = &STEPS[page.index].demo;
+    let slid = ease_out(page.timer.elapsed_secs() / SLIDE_SECONDS);
+    let mut count = 0;
+    for (reel, mut node) in &mut reels {
+        count = reel.count;
+        let left = px(-SLOT * slid);
+        if node.left != left {
+            node.left = left;
+        }
+    }
+    // The grid leaving on the left fades out; the one arriving as NOW fades in.
+    let opacity = |age: usize| match age {
+        0 => slid,
+        age if age == count => 1.0 - slid,
+        _ => 1.0,
+    };
+    let matches = demo.matches(index);
+    let compared = demo.n.max(1);
+    for (grid, mut border) in &mut grids {
+        let paired = !matches.is_empty() && (grid.age == 0 || grid.age == compared);
+        // A matched pair lights up as the new cue settles into NOW.
+        let color = if paired {
+            theme::EDGE.mix(&theme::MINT, slid)
+        } else {
+            theme::EDGE
+        };
+        border.set_if_neq(BorderColor::all(
+            color.with_alpha(color.alpha() * opacity(grid.age)),
+        ));
+    }
+    let neutral = !demo.channels.contains(Channel::Color);
+    for (cell, mut bg) in &mut cells {
+        // Before the sequence has that many rounds, older grids stay empty.
+        let cue = index
+            .checked_sub(cell.age)
+            .map(|shown| demo.cue(shown))
+            .filter(|cue| cue.position.index() == cell.position);
+        let color = match cue {
+            None => theme::EDGE_FAINT,
+            Some(_) if neutral => theme::TILE_NEUTRAL,
+            Some(cue) => theme::TILE_COLORS[cue.hue.index()],
+        };
+        bg.set_if_neq(BackgroundColor(
+            color.with_alpha(color.alpha() * opacity(cell.age)),
+        ));
+    }
+}
+
+/// Eases `t` (clamped to 0..=1) out: fast at first, settling gently.
+fn ease_out(t: f32) -> f32 {
+    1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3)
 }
 
 #[cfg(test)]
