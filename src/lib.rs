@@ -3,9 +3,10 @@
 
 use bevy::{
     app::PluginGroupBuilder,
+    log::{DEFAULT_FILTER, Level, LogPlugin},
     prelude::*,
     ui::UiScale,
-    window::{PrimaryWindow, WindowResolution},
+    window::{AppLifecycle, PrimaryWindow, WindowResolution},
 };
 use bevy_asset_loader::loading_state::{
     LoadingState, LoadingStateAppExt, config::ConfigureLoadingState,
@@ -14,8 +15,6 @@ use bevy_embedded_assets::EmbeddedAssetPlugin;
 
 mod asset;
 mod config;
-#[cfg(feature = "debug")]
-mod debug;
 mod game;
 mod history;
 mod menu;
@@ -50,8 +49,15 @@ pub fn main() {
     let mut app = App::new();
 
     app.add_plugins(EmbeddedAssetPlugin::default())
-        .add_plugins(default_plugins())
-        .init_state::<AppState>()
+        .add_plugins(default_plugins());
+    // First thing in the log, now that the LogPlugin is set up.
+    info!(
+        "nback {} on {}/{}",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
+    app.init_state::<AppState>()
         .add_loading_state(
             LoadingState::new(AppState::AssetLoading)
                 .continue_to_state(AppState::Menu)
@@ -70,16 +76,21 @@ pub fn main() {
             ProgressPlugin,
         ));
 
-    #[cfg(feature = "debug")]
-    app.add_plugins(debug::DebugPlugin);
-
     // Adopts UIKit's scene life cycle, which winit 0.30 lacks and the iOS 27
     // SDK requires (with `UIApplicationSceneManifest` in ios/Info.plist).
     #[cfg(target_os = "ios")]
     app.add_plugins(bevy_ios_app_delegate::IosAppDelegatePlugin);
 
-    app.add_systems(Update, (fit_ui_scale, log_transitions))
-        .run();
+    app.add_systems(
+        Update,
+        (
+            fit_ui_scale,
+            log_transitions::<AppState>,
+            log_transitions::<game::phase::GamePhase>,
+            log_lifecycle,
+        ),
+    )
+    .run();
 
     // Android keeps the process alive after the activity finishes and calls
     // `android_main` again when the app is reopened, but winit can only
@@ -113,12 +124,34 @@ fn default_plugins() -> PluginGroupBuilder {
         }),
         ..default()
     });
+    let plugins = plugins.set(log_plugin());
     // gilrs has no Android or iOS backend; its plugin would only log an
     // error.
     #[cfg(any(target_os = "android", target_os = "ios"))]
     return plugins.disable::<bevy::gilrs::GilrsPlugin>();
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     plugins
+}
+
+/// winit 0.30's iOS event loop logs an error several times a frame about
+/// events after the main loop, which is harmless and would bury every
+/// other line.
+const IOS_EVENT_LOOP: &str = "winit::platform_impl::ios::app_state";
+
+/// Our own logs from `info` up, other crates' from `warn` up, except two
+/// one-off lines worth having from a phone: the device (`SystemInfo`) and
+/// the GPU adapter and backend (`AdapterInfo`). `RUST_LOG` directives are
+/// added on top, e.g. `RUST_LOG=nback_app=debug` or `RUST_LOG=wgpu=info`.
+fn log_plugin() -> LogPlugin {
+    LogPlugin {
+        level: Level::WARN,
+        filter: format!(
+            "{DEFAULT_FILTER},nback_app=info,bevy_render::renderer=info,\
+             bevy_diagnostic::system_information_diagnostics_plugin=info,\
+             {IOS_EVENT_LOOP}=off"
+        ),
+        ..default()
+    }
 }
 
 /// Keeps the UI scale in sync with the window size so that all `Val::Px` values
@@ -133,11 +166,28 @@ fn fit_ui_scale(
     }
 }
 
-fn log_transitions(mut transitions: MessageReader<StateTransitionEvent<AppState>>) {
+fn log_transitions<S: States>(mut transitions: MessageReader<StateTransitionEvent<S>>) {
+    let name = std::any::type_name::<S>()
+        .rsplit("::")
+        .next()
+        .unwrap_or("state");
+    let show = |state: &Option<S>| state.as_ref().map_or("-".into(), |s| format!("{s:?}"));
     for transition in transitions.read() {
+        // A sub-state reports "none to none" while its parent is elsewhere.
+        if transition.exited.is_none() && transition.entered.is_none() {
+            continue;
+        }
         info!(
-            "transition: {:?} => {:?}",
-            transition.exited, transition.entered
+            "{name}: {} -> {}",
+            show(&transition.exited),
+            show(&transition.entered)
         );
+    }
+}
+
+/// Going to the background and back (Android's home and recents gestures).
+fn log_lifecycle(mut lifecycle: MessageReader<AppLifecycle>) {
+    for event in lifecycle.read() {
+        info!("lifecycle: {event:?}");
     }
 }
