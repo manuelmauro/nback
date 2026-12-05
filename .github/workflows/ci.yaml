@@ -65,3 +65,28 @@ jobs:
         run: just install-wasm-bindgen
       - name: Build and package the web version
         run: just web
+
+  # Lint the iOS target and build the Xcode project for the simulator, which
+  # also checks ios/build_rust.sh, Info.plist and the asset catalog. No
+  # signing: simulator builds don't need it.
+  ios:
+    name: iOS Build
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+      - name: Install the toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+      - name: Install just
+        uses: extractions/setup-just@v4
+      - name: Clippy (iOS)
+        run: just clippy-ios
+      - name: Build for the simulator
+        run: |
+          rustup target add aarch64-apple-ios-sim
+          xcodebuild -project ios/nback.xcodeproj -scheme nback \
+            -configuration Debug -sdk iphonesimulator \
+            -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build

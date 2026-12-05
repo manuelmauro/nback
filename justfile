@@ -30,6 +30,11 @@ clippy:
 clippy-wasm:
     cargo clippy --target wasm32-unknown-unknown -- -D warnings
 
+# Run rust clippy for the iOS build (the device and simulator share the code)
+clippy-ios:
+    rustup target add aarch64-apple-ios
+    cargo clippy --target aarch64-apple-ios -- -D warnings
+
 # Run rust clippy with release profile
 clippy-release:
     cargo clippy --release --all --all-targets --all-features -- -D warnings
