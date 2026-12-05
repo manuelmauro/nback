@@ -8,4 +8,6 @@ pub enum AppState {
     /// The illustrated "How to play" steps.
     Tutorial,
     Game,
+    /// The chart of past games.
+    Progress,
 }

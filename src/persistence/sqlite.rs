@@ -9,7 +9,11 @@ use bevy::prelude::*;
 use rusqlite::{Connection, ErrorCode, OptionalExtension, params};
 
 use super::{MAX_SCORES, Storage, StorageError};
-use crate::{history::ScoreRecord, nback::Channel, settings::GameSettings};
+use crate::{
+    history::ScoreRecord,
+    nback::{Channel, ChannelSet},
+    settings::GameSettings,
+};
 
 /// How long to wait for another process holding a lock on the database.
 const BUSY_TIMEOUT: Duration = Duration::from_secs(2);
@@ -48,6 +52,15 @@ const MIGRATIONS: &[&str] = &[
     "ALTER TABLE settings ADD COLUMN seen_tutorial INTEGER NOT NULL DEFAULT 0;",
     // 3: whether the music is off (see `GameSettings::muted`).
     "ALTER TABLE settings ADD COLUMN muted INTEGER NOT NULL DEFAULT 0;",
+    // 4: the cues of each game and their scores (see `ScoreRecord`); NULL
+    // for the games saved before.
+    "
+    ALTER TABLE scores ADD COLUMN channels INTEGER;
+    ALTER TABLE scores ADD COLUMN f1_position INTEGER;
+    ALTER TABLE scores ADD COLUMN f1_color INTEGER;
+    ALTER TABLE scores ADD COLUMN f1_shape INTEGER;
+    ALTER TABLE scores ADD COLUMN f1_sound INTEGER;
+    ",
 ];
 
 /// SQLite storage. `Connection` is not `Sync`, hence the `Mutex`.
@@ -223,7 +236,8 @@ impl Storage for SqliteStorage {
     fn load_scores(&self) -> Result<Vec<ScoreRecord>, StorageError> {
         let conn = self.conn();
         let mut stmt = conn.prepare(
-            "SELECT n, total_rounds, round_duration, correct, wrong, f1_score_percent, played_at
+            "SELECT n, total_rounds, round_duration, correct, wrong, f1_score_percent, played_at,
+                    channels, f1_position, f1_color, f1_shape, f1_sound
              FROM scores ORDER BY id DESC LIMIT ?1",
         )?;
         let rows = stmt.query_map([MAX_SCORES], |row| {
@@ -235,6 +249,15 @@ impl Storage for SqliteStorage {
                 wrong: row.get("wrong")?,
                 f1_score_percent: row.get("f1_score_percent")?,
                 played_at: row.get("played_at")?,
+                channels: row
+                    .get::<_, Option<u8>>("channels")?
+                    .map(ChannelSet::from_bits),
+                channel_f1: [
+                    row.get("f1_position")?,
+                    row.get("f1_color")?,
+                    row.get("f1_shape")?,
+                    row.get("f1_sound")?,
+                ],
             })
         })?;
         let mut records = Vec::new();
@@ -249,8 +272,9 @@ impl Storage for SqliteStorage {
 
     fn insert_score(&self, record: &ScoreRecord) -> Result<(), StorageError> {
         self.conn().execute(
-            "INSERT INTO scores (n, total_rounds, round_duration, correct, wrong, f1_score_percent)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            "INSERT INTO scores (n, total_rounds, round_duration, correct, wrong, f1_score_percent,
+                                 channels, f1_position, f1_color, f1_shape, f1_sound)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![
                 record.n,
                 record.total_rounds,
@@ -258,6 +282,11 @@ impl Storage for SqliteStorage {
                 record.correct,
                 record.wrong,
                 record.f1_score_percent,
+                record.channels.map(ChannelSet::bits),
+                record.channel_f1[0],
+                record.channel_f1[1],
+                record.channel_f1[2],
+                record.channel_f1[3],
             ],
         )?;
         Ok(())
@@ -267,7 +296,6 @@ impl Storage for SqliteStorage {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nback::ChannelSet;
 
     fn record(n: usize) -> ScoreRecord {
         ScoreRecord {
@@ -278,6 +306,8 @@ mod tests {
             wrong: 8,
             f1_score_percent: 75,
             played_at: String::new(),
+            channels: Some([Channel::Position, Channel::Sound].into_iter().collect()),
+            channel_f1: [Some(80), None, None, Some(70)],
         }
     }
 
@@ -379,6 +409,8 @@ mod tests {
         assert_eq!(scores.len(), 1);
         assert_eq!(scores[0].played_at, "2025-01-02 03:04:05");
         assert_eq!(scores[0].f1_score_percent, 66);
+        assert_eq!(scores[0].channels, None);
+        assert_eq!(scores[0].channel_f1, [None; 4]);
     }
 
     #[test]
