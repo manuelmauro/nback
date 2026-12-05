@@ -44,6 +44,8 @@ const MIGRATIONS: &[&str] = &[
         f1_score_percent INTEGER NOT NULL
     );
     ",
+    // 2: whether "How to play" was opened (see `GameSettings::seen_tutorial`).
+    "ALTER TABLE settings ADD COLUMN seen_tutorial INTEGER NOT NULL DEFAULT 0;",
 ];
 
 /// SQLite storage. `Connection` is not `Sync`, hence the `Mutex`.
@@ -181,6 +183,7 @@ impl Storage for SqliteStorage {
                 let mut settings = GameSettings {
                     n: row.get("n")?,
                     round_time: row.get("round_time")?,
+                    seen_tutorial: row.get("seen_tutorial")?,
                     ..default()
                 };
                 for channel in Channel::ALL {
@@ -196,7 +199,8 @@ impl Storage for SqliteStorage {
         let enabled = |channel| s.channels.contains(channel);
         self.conn().execute(
             "UPDATE settings SET n = ?1, rounds = ?2, round_time = ?3,
-                 position = ?4, color = ?5, shape = ?6, sound = ?7
+                 position = ?4, color = ?5, shape = ?6, sound = ?7,
+                 seen_tutorial = ?8
              WHERE id = 1",
             params![
                 s.n,
@@ -206,6 +210,7 @@ impl Storage for SqliteStorage {
                 enabled(Channel::Color),
                 enabled(Channel::Shape),
                 enabled(Channel::Sound),
+                s.seen_tutorial,
             ],
         )?;
         Ok(())
@@ -307,6 +312,7 @@ mod tests {
             n: 4,
             round_time: 2.5,
             channels: [Channel::Color, Channel::Sound].into_iter().collect(),
+            seen_tutorial: true,
         };
         db.save_settings(&settings).unwrap();
         assert_eq!(db.load_settings().unwrap(), Some(settings));
@@ -357,6 +363,7 @@ mod tests {
 
         let settings = db.load_settings().unwrap().unwrap();
         assert_eq!(settings.n, 5);
+        assert!(!settings.seen_tutorial);
         assert_eq!(settings.channels, {
             let mut c = ChannelSet::ALL;
             c.set(Channel::Sound, false);

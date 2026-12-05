@@ -1,6 +1,6 @@
 use bevy::{prelude::*, ui_widgets::Activate};
 
-use crate::{settings::GameSettings, state::AppState, theme};
+use crate::{history::ScoreHistory, settings::GameSettings, state::AppState, theme};
 
 #[derive(Clone, Default)]
 pub enum MenuButtonAction {
@@ -70,11 +70,17 @@ fn on_menu_button(
     mut app_state: ResMut<NextState<AppState>>,
     mut exit: MessageWriter<AppExit>,
     mut settings: ResMut<GameSettings>,
+    history: Res<ScoreHistory>,
 ) {
     let Ok(button) = buttons.get(activate.entity) else {
         return;
     };
     match button.action {
+        // A first-time player learns the game before playing it; the
+        // tutorial ends with its own PLAY button.
+        MenuButtonAction::Play if settings.tutorial_before_play(!history.0.is_empty()) => {
+            app_state.set(AppState::Tutorial)
+        }
         MenuButtonAction::Play => app_state.set(AppState::Game),
         MenuButtonAction::Quit => {
             exit.write(AppExit::Success);

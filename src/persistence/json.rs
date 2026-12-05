@@ -13,6 +13,9 @@ struct StoredSettings {
     color: bool,
     shape: bool,
     sound: bool,
+    /// Missing from saves made before it existed.
+    #[serde(default)]
+    seen_tutorial: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -35,6 +38,7 @@ pub fn settings_to_json(s: &GameSettings) -> serde_json::Result<String> {
         color: enabled(Channel::Color),
         shape: enabled(Channel::Shape),
         sound: enabled(Channel::Sound),
+        seen_tutorial: s.seen_tutorial,
     })
 }
 
@@ -43,6 +47,7 @@ pub fn settings_from_json(json: &str) -> serde_json::Result<GameSettings> {
     let mut settings = GameSettings {
         n: s.n,
         round_time: s.round_time,
+        seen_tutorial: s.seen_tutorial,
         ..Default::default()
     };
     for (channel, enabled) in Channel::ALL
@@ -102,6 +107,7 @@ mod tests {
             n: 3,
             round_time: 2.0,
             channels: [Channel::Position, Channel::Shape].into_iter().collect(),
+            seen_tutorial: true,
         };
         let json = settings_to_json(&settings).unwrap();
         assert_eq!(settings_from_json(&json).unwrap(), settings);
@@ -120,6 +126,15 @@ mod tests {
         }];
         let json = scores_to_json(&scores).unwrap();
         assert_eq!(scores_from_json(&json).unwrap(), scores);
+    }
+
+    #[test]
+    fn saves_from_before_the_tutorial_flag_load() {
+        let json =
+            r#"{"n":4,"round_time":3.0,"position":true,"color":true,"shape":false,"sound":true}"#;
+        let settings = settings_from_json(json).unwrap();
+        assert_eq!(settings.n, 4);
+        assert!(!settings.seen_tutorial);
     }
 
     #[test]
