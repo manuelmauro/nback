@@ -69,6 +69,13 @@ fn setup_game(
     tile: Single<Entity, With<Tile>>,
 ) {
     let session = session::Session::new(&settings, &mut rand::rng());
+    debug!(
+        "game started: n={}, rounds={}, round time={}s, channels {:?}",
+        session.game.n(),
+        session.game.total_rounds(),
+        settings.round_time,
+        session::labels(session.game.channels())
+    );
     let first_cue = CueShown {
         entity: *tile,
         cue: session.game.current_cue(),

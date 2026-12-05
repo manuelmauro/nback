@@ -14,7 +14,6 @@ crate-type = ["lib", "cdylib"]
 
 [features]
 default = []
-debug = ["bevy_egui"]
 
 [dependencies]
 # Bevy's built-in audio is off: sound goes through bevy_seedling instead.
@@ -30,12 +29,6 @@ bevy = { version = "0.20.1", default-features = false, features = [
     "zstd_rust",
 ] }
 bevy_asset_loader = "0.28.1"
-bevy_egui = { version = "0.43.1", optional = true, default-features = false, features = [
-    "open_url",
-    "default_fonts",
-    "render",
-    "bevy_ui",
-] }
 bevy_embedded_assets = "0.17.0"
 # Audio on Firewheel through cpal: natively the OS's audio, in a browser Web
 # Audio. Letters are WAV clips synthesized by scripts/synth-letters.sh; the

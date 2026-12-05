@@ -83,10 +83,12 @@ impl Plugin for PersistencePlugin {
             })
             .unwrap_or_default()
             .sanitized();
+        debug!("loaded settings: {settings:?}");
         let scores = store.load_scores().unwrap_or_else(|error| {
             error!("could not load the score history: {error}");
             Vec::new()
         });
+        debug!("loaded {} past games", scores.len());
 
         app.insert_resource(settings)
             .insert_resource(ScoreHistory(scores))
@@ -104,7 +106,7 @@ impl Plugin for PersistencePlugin {
 
 fn save_settings(store: Res<Store>, settings: Res<GameSettings>) {
     match store.0.save_settings(&settings) {
-        Ok(()) => debug!("settings saved"),
+        Ok(()) => debug!("saved settings: {:?}", *settings),
         Err(error) => error!("could not save settings: {error}"),
     }
 }
@@ -116,7 +118,10 @@ fn record_game(finished: On<GameFinished>, store: Res<Store>, mut history: ResMu
         .insert_score(&finished.record)
         .and_then(|()| store.0.load_scores());
     match saved {
-        Ok(scores) => history.0 = scores,
+        Ok(scores) => {
+            debug!("saved the game");
+            history.0 = scores;
+        }
         Err(error) => {
             error!("could not save the game: {error}");
             history.0.insert(0, finished.record.clone());

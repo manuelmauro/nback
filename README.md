@@ -55,7 +55,7 @@ automatically) and [just]. On Linux, Bevy also needs a few
 
 ```bash
 just setup   # rustfmt, clippy, the wasm target, wasm-bindgen-cli, git hooks
-just dev     # run with the debug inspector (dynamically linked, dev only)
+just dev     # run a dev build (Bevy dynamically linked, dev only)
 just release # run an optimized build
 just web     # build the browser version into target/web and target/nback-web.zip
 just web-serve # ... and serve it on http://localhost:8000
@@ -63,6 +63,13 @@ just ci      # format, lint (native + wasm), test and build
 ```
 
 `just --list` shows all recipes. `cargo run` works too.
+
+The game logs milestones (start, database location, screen changes, app
+lifecycle, game results) at `info`; other crates only log warnings and
+errors. `RUST_LOG` adds to that filter, e.g. per-round detail and storage
+outcomes with `RUST_LOG=nback_app=debug just dev`, or wgpu's own logs with
+`RUST_LOG=wgpu=info`. On Android the same logs go to logcat:
+`adb logcat --pid=$(adb shell pidof dev.nutsandbolts.nback)`.
 
 The browser version is an installable web app, deployed to [GitHub Pages][play it online]
 on every push to `main` (`.github/workflows/pages.yaml`). Served over HTTPS

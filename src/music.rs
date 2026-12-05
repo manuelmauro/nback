@@ -133,14 +133,14 @@ fn silence_in_background(
         match event {
             AppLifecycle::WillSuspend | AppLifecycle::Suspended => {
                 if saved.is_none() {
-                    info!("app in the background: sound off");
+                    debug!("sound off in the background");
                     *saved = Some(main_bus.volume);
                     main_bus.volume = Volume::SILENT;
                 }
             }
             AppLifecycle::WillResume | AppLifecycle::Running => {
                 if let Some(volume) = saved.take() {
-                    info!("app back in the foreground: sound on");
+                    debug!("sound back on in the foreground");
                     main_bus.volume = volume;
                 }
             }
@@ -163,6 +163,7 @@ fn on_toggle_music(
     pool: Single<MusicVolume, With<SamplerPool<MusicPool>>>,
 ) {
     muted.0 = !muted.0;
+    debug!("music {}", if muted.0 { "muted" } else { "unmuted" });
     // Saved with the other settings.
     settings.muted = muted.0;
     let (volume, mut events) = pool.into_inner();
