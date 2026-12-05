@@ -5,21 +5,28 @@ Play Console form. Package name: `dev.nutsandbolts.nback`.
 
 ## 1. Developer account
 
-- **Organization account (preferred):** register as "Nuts and Bolts" with its
-  D-U-N-S number. Organization accounts can publish to production without
-  the closed-test requirement below.
-- **Personal account (fallback):** accounts created after November 2023 must
-  run a **closed test with at least 12 testers opted in for 14 consecutive
-  days** before they can apply for production access. Plan for this: invite
-  more than 12, and keep them opted in for the whole period.
-- Developer contact email (shown on the listing): manuel@nutsandbolts.dev.
+- **Personal account** ($25, identity verification). Accounts created after
+  November 2023 must run a **closed test with at least 12 testers opted in
+  for 14 consecutive days** before they can apply for production access
+  (step 8). Invite 15–20 people: anyone who opts out before day 14 doesn't
+  count.
+- Public developer name: "Nuts and Bolts".
+- Developer contact email (shown on the listing): hello@nutsandbolts.dev.
   Play also asks for a phone number and verifies identity.
+- **Trader status (EU Digital Services Act):** Play asks whether you are a
+  trader. As a registered business, declare yes; the business name,
+  address, phone number and email are then shown on the listing in the EU.
+- An organization account (with a D-U-N-S number) would skip the closed
+  test; apps can be transferred to one later.
 
 ## 2. Payments profile
 
-Needed even for a free app if you may ever sell anything. Set the legal
-business name ("Nuts and Bolts"), address and VAT number in the payments
-profile linked to the developer account.
+Set up the payments profile linked to the developer account as a
+**business** profile: the sole proprietorship's legal name, address and VAT
+number, so that Google's statements match the invoices you issue (check
+that Play offers the business profile type for a personal developer
+account when creating it). Needed even for a free app if you may ever sell
+anything.
 
 **Price: free.** An app published as free can never be changed to paid on
 Google Play. This is intended: the game launches free.
@@ -80,7 +87,7 @@ Play Console > Create app:
 | --- | --- |
 | App category | Game > Puzzle (Brain Games, if offered, also fits) |
 | Tags | Puzzle, brain games, memory (pick from Play's list) |
-| Email | manuel@nutsandbolts.dev |
+| Email | hello@nutsandbolts.dev |
 | Website | https://github.com/manuelmauro/nback |
 | Phone | optional, leave empty |
 
@@ -109,8 +116,9 @@ layout, also read by F-Droid):
 
 1. Testing > Internal testing: upload the first `.aab` to check that the
    bundle is accepted and installs from Play.
-2. Personal account only: Testing > Closed testing, add at least 12 testers,
-   wait 14 days with them opted in, then apply for production access.
+2. Testing > Closed testing: add the testers (an email list or a Google
+   Group), share the opt-in link, keep at least 12 opted in for 14
+   consecutive days, then apply for production access from the Dashboard.
 3. Production: create a release with the same bundle (or a newer tag), paste
    `changelogs/<versionCode>.txt` as the release notes, choose the countries,
    and send it for review.
