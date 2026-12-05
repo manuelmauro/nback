@@ -16,6 +16,8 @@ struct StoredSettings {
     /// Missing from saves made before it existed.
     #[serde(default)]
     seen_tutorial: bool,
+    #[serde(default)]
+    muted: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -39,6 +41,7 @@ pub fn settings_to_json(s: &GameSettings) -> serde_json::Result<String> {
         shape: enabled(Channel::Shape),
         sound: enabled(Channel::Sound),
         seen_tutorial: s.seen_tutorial,
+        muted: s.muted,
     })
 }
 
@@ -48,6 +51,7 @@ pub fn settings_from_json(json: &str) -> serde_json::Result<GameSettings> {
         n: s.n,
         round_time: s.round_time,
         seen_tutorial: s.seen_tutorial,
+        muted: s.muted,
         ..Default::default()
     };
     for (channel, enabled) in Channel::ALL
@@ -108,6 +112,7 @@ mod tests {
             round_time: 2.0,
             channels: [Channel::Position, Channel::Shape].into_iter().collect(),
             seen_tutorial: true,
+            muted: true,
         };
         let json = settings_to_json(&settings).unwrap();
         assert_eq!(settings_from_json(&json).unwrap(), settings);
@@ -135,6 +140,7 @@ mod tests {
         let settings = settings_from_json(json).unwrap();
         assert_eq!(settings.n, 4);
         assert!(!settings.seen_tutorial);
+        assert!(!settings.muted);
     }
 
     #[test]

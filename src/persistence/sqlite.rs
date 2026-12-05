@@ -46,6 +46,8 @@ const MIGRATIONS: &[&str] = &[
     ",
     // 2: whether "How to play" was opened (see `GameSettings::seen_tutorial`).
     "ALTER TABLE settings ADD COLUMN seen_tutorial INTEGER NOT NULL DEFAULT 0;",
+    // 3: whether the music is off (see `GameSettings::muted`).
+    "ALTER TABLE settings ADD COLUMN muted INTEGER NOT NULL DEFAULT 0;",
 ];
 
 /// SQLite storage. `Connection` is not `Sync`, hence the `Mutex`.
@@ -184,6 +186,7 @@ impl Storage for SqliteStorage {
                     n: row.get("n")?,
                     round_time: row.get("round_time")?,
                     seen_tutorial: row.get("seen_tutorial")?,
+                    muted: row.get("muted")?,
                     ..default()
                 };
                 for channel in Channel::ALL {
@@ -200,7 +203,7 @@ impl Storage for SqliteStorage {
         self.conn().execute(
             "UPDATE settings SET n = ?1, rounds = ?2, round_time = ?3,
                  position = ?4, color = ?5, shape = ?6, sound = ?7,
-                 seen_tutorial = ?8
+                 seen_tutorial = ?8, muted = ?9
              WHERE id = 1",
             params![
                 s.n,
@@ -211,6 +214,7 @@ impl Storage for SqliteStorage {
                 enabled(Channel::Shape),
                 enabled(Channel::Sound),
                 s.seen_tutorial,
+                s.muted,
             ],
         )?;
         Ok(())
@@ -313,6 +317,7 @@ mod tests {
             round_time: 2.5,
             channels: [Channel::Color, Channel::Sound].into_iter().collect(),
             seen_tutorial: true,
+            muted: true,
         };
         db.save_settings(&settings).unwrap();
         assert_eq!(db.load_settings().unwrap(), Some(settings));
@@ -364,6 +369,7 @@ mod tests {
         let settings = db.load_settings().unwrap().unwrap();
         assert_eq!(settings.n, 5);
         assert!(!settings.seen_tutorial);
+        assert!(!settings.muted);
         assert_eq!(settings.channels, {
             let mut c = ChannelSet::ALL;
             c.set(Channel::Sound, false);
