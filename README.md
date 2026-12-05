@@ -55,7 +55,7 @@ automatically) and [just]. On Linux, Bevy also needs a few
 
 ```bash
 just setup   # rustfmt, clippy, the wasm target, wasm-bindgen-cli, git hooks
-just dev     # run with the debug inspector (dynamically linked, dev only)
+just dev     # run a dev build (Bevy dynamically linked, dev only)
 just release # run an optimized build
 just web     # build the browser version into target/web and target/nback-web.zip
 just web-serve # ... and serve it on http://localhost:8000

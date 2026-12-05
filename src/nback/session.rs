@@ -71,7 +71,7 @@ impl NBackSession {
         session
     }
 
-    #[cfg_attr(not(feature = "debug"), allow(dead_code))] // debug panel
+    #[cfg(test)]
     pub fn n(&self) -> usize {
         self.config.n
     }
@@ -94,12 +94,12 @@ impl NBackSession {
     }
 
     /// Channels the player marked as matching in the current round.
-    #[cfg_attr(not(feature = "debug"), allow(dead_code))] // debug panel
+    #[cfg(test)]
     pub fn answers(&self) -> ChannelSet {
         self.answers[self.round()]
     }
 
-    #[cfg_attr(not(feature = "debug"), allow(dead_code))] // debug panel
+    #[cfg(test)]
     pub fn score(&self) -> Score {
         self.score
     }

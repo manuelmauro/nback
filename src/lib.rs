@@ -14,8 +14,6 @@ use bevy_embedded_assets::EmbeddedAssetPlugin;
 
 mod asset;
 mod config;
-#[cfg(feature = "debug")]
-mod debug;
 mod game;
 mod history;
 mod menu;
@@ -69,9 +67,6 @@ pub fn main() {
             TutorialPlugin,
             ProgressPlugin,
         ));
-
-    #[cfg(feature = "debug")]
-    app.add_plugins(debug::DebugPlugin);
 
     app.add_systems(Update, (fit_ui_scale, log_transitions))
         .run();
