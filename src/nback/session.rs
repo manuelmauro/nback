@@ -71,7 +71,6 @@ impl NBackSession {
         session
     }
 
-    #[cfg(test)]
     pub fn n(&self) -> usize {
         self.config.n
     }
@@ -94,7 +93,6 @@ impl NBackSession {
     }
 
     /// Channels the player marked as matching in the current round.
-    #[cfg(test)]
     pub fn answers(&self) -> ChannelSet {
         self.answers[self.round()]
     }

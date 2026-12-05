@@ -83,7 +83,7 @@ impl SqliteStorage {
         {
             error!("could not create {}: {error}", parent.display());
         }
-        info!("opening database at {}", path.display());
+        info!("database: {}", path.display());
 
         let result = match Self::open(path) {
             Err(error) if is_corrupt(&error) => {
@@ -140,6 +140,7 @@ fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {
         tx.execute_batch(sql)?;
         tx.pragma_update(None, "user_version", i + 1)?;
         tx.commit()?;
+        debug!("migrated the database to schema version {}", i + 1);
     }
     Ok(())
 }

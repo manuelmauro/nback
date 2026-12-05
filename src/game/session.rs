@@ -2,7 +2,7 @@ use bevy::prelude::*;
 
 use crate::{
     history::{GameFinished, ScoreRecord},
-    nback::{ChannelSet, Cue, NBackSession, Step, next_n},
+    nback::{Channel, ChannelSet, Cue, NBackSession, Step, next_n},
     settings::GameSettings,
     space::Tile,
     state::AppState,
@@ -65,6 +65,21 @@ fn resolve_round(
     if !session.timer.just_finished() {
         return;
     }
+    let game = &session.game;
+    let round = game.round();
+    debug!(
+        "round {}/{}: {:?}, answered {:?}, matches {:?}",
+        round + 1,
+        game.total_rounds(),
+        game.current_cue(),
+        labels(game.answers()),
+        labels(
+            game.channels()
+                .iter()
+                .filter(|&channel| game.is_match(round, channel))
+                .collect()
+        ),
+    );
     match session.game.advance(&mut rand::rng()) {
         Step::Next(cue) => {
             commands.trigger(CueShown {
@@ -76,8 +91,17 @@ fn resolve_round(
         Step::Finished(summary) => {
             let record = ScoreRecord::new(&summary, session.timer.duration().as_secs_f32());
             settings.set_n(next_n(summary.n, record.f1_score_percent));
+            info!(
+                "game finished: n={}, f1={}%, correct={}, wrong={}, next n={}",
+                record.n, record.f1_score_percent, record.correct, record.wrong, settings.n
+            );
             commands.trigger(GameFinished { record });
             next_state.set(AppState::Menu);
         }
     }
+}
+
+/// Channel names, for logs.
+pub fn labels(channels: ChannelSet) -> Vec<&'static str> {
+    channels.iter().map(Channel::label).collect()
 }
