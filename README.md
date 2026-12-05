@@ -8,8 +8,14 @@ Each round shows a tile on a 3×3 grid and plays a spoken letter. Press the
 matching button when the current cue repeats the one shown **N rounds
 earlier** on any of up to four channels: position, color, shape and sound.
 
-![Main menu](screenshots/menu.png)
-![A game in progress](screenshots/game.png)
+<p align="center">
+  <img src="screenshots/menu.png" alt="Main menu" width="30%">
+  <img src="screenshots/game.png" alt="A game in progress" width="30%">
+  <img src="screenshots/progress.png" alt="Progress chart" width="30%">
+</p>
+
+More in [`screenshots/`](screenshots): the how-to-play steps, the pause
+screen and the itch.io covers.
 
 ## Playing
 
