@@ -13,6 +13,7 @@ use bevy::{
 };
 
 use crate::{
+    config,
     game::session::CueShown,
     nback::{Channel, ChannelSet, Cue, Letter, Position, Shape, stimulus::Hue},
     safe_area::SafeAreaRoot,
@@ -57,16 +58,16 @@ struct Page {
     timer: Timer,
 }
 
-// Keyboard shortcuts mean nothing on a phone, so Android's text leaves them
-// out.
-const SPOT_THE_REPEAT: &str = if cfg!(target_os = "android") {
+// Keyboard shortcuts mean nothing on a phone, so the phones' text leaves
+// them out.
+const SPOT_THE_REPEAT: &str = if config::PHONE {
     "At level N, press POSITION when the tile lands where it was N rounds \
      ago. Here N is 2: compare with the grid two back."
 } else {
     "At level N, press POSITION (A) when the tile lands where it was N \
      rounds ago. Here N is 2: compare with the grid two back."
 };
-const FOUR_KINDS_OF_CUE: &str = if cfg!(target_os = "android") {
+const FOUR_KINDS_OF_CUE: &str = if config::PHONE {
     "The colour, the shape and a spoken letter can repeat too, each with \
      its own button. Here N is 1: compare with the round just before."
 } else {
@@ -580,8 +581,8 @@ fn keys(demonstrated: ChannelSet) -> impl Scene {
             } else {
                 theme::TEXT_FAINT
             };
-            let key = (!cfg!(target_os = "android"))
-                .then(|| bsn_list! { @theme::display(key, theme::FONT_SM, text) });
+            let key =
+                (!config::PHONE).then(|| bsn_list! { @theme::display(key, theme::FONT_SM, text) });
             bsn! {
                 KeyLight { channel: { channel } }
                 Node {

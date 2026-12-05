@@ -76,6 +76,11 @@ pub fn main() {
             ProgressPlugin,
         ));
 
+    // Adopts UIKit's scene life cycle, which winit 0.30 lacks and the iOS 27
+    // SDK requires (with `UIApplicationSceneManifest` in ios/Info.plist).
+    #[cfg(target_os = "ios")]
+    app.add_plugins(bevy_ios_app_delegate::IosAppDelegatePlugin);
+
     app.add_systems(
         Update,
         (
@@ -107,17 +112,31 @@ fn default_plugins() -> PluginGroupBuilder {
             canvas: Some("#bevy".into()),
             fit_canvas_to_parent: true,
             prevent_default_event_handling: true,
+            // On iOS the window must fill the screen: a requested size
+            // becomes the window's frame, and UIKit doesn't resize it. The
+            // status bar is hidden through winit's view controller, since
+            // with scenes UIKit ignores Info.plist's `UIStatusBarHidden`.
+            #[cfg(target_os = "ios")]
+            mode: bevy::window::WindowMode::BorderlessFullscreen(MonitorSelection::Primary),
+            #[cfg(target_os = "ios")]
+            prefers_status_bar_hidden: true,
             ..default()
         }),
         ..default()
     });
     let plugins = plugins.set(log_plugin());
-    // gilrs has no Android backend; its plugin would only log an error.
-    #[cfg(target_os = "android")]
+    // gilrs has no Android or iOS backend; its plugin would only log an
+    // error.
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     return plugins.disable::<bevy::gilrs::GilrsPlugin>();
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     plugins
 }
+
+/// winit 0.30's iOS event loop logs an error several times a frame about
+/// events after the main loop, which is harmless and would bury every
+/// other line.
+const IOS_EVENT_LOOP: &str = "winit::platform_impl::ios::app_state";
 
 /// Our own logs from `info` up, other crates' from `warn` up, except two
 /// one-off lines worth having from a phone: the device (`SystemInfo`) and
@@ -128,7 +147,8 @@ fn log_plugin() -> LogPlugin {
         level: Level::WARN,
         filter: format!(
             "{DEFAULT_FILTER},nback_app=info,bevy_render::renderer=info,\
-             bevy_diagnostic::system_information_diagnostics_plugin=info"
+             bevy_diagnostic::system_information_diagnostics_plugin=info,\
+             {IOS_EVENT_LOOP}=off"
         ),
         ..default()
     }

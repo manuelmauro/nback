@@ -1,3 +1,8 @@
+/// Whether this is a phone build (Android or iOS): played by touch, with
+/// no keyboard shortcuts to show and no Quit button (phones leave apps with
+/// the system's gestures).
+pub const PHONE: bool = cfg!(any(target_os = "android", target_os = "ios"));
+
 /// Reference design resolution. All `Val::Px` values in UI are authored for this size.
 /// At runtime the window's scale factor is adjusted so the UI scales uniformly.
 pub const REF_WIDTH: f32 = 720.0;
