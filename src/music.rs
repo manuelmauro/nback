@@ -16,7 +16,7 @@ use bevy_seedling::{platform::cpal::StartStreamError, prelude::*};
 
 use bevy::ui_widgets::Activate;
 
-use crate::{asset::AudioAssets, state::AppState, theme};
+use crate::{asset::AudioAssets, settings::GameSettings, state::AppState, theme};
 
 /// Music level behind the menu, in decibels.
 const MENU_DB: f32 = -8.0;
@@ -36,6 +36,7 @@ impl Plugin for MusicPlugin {
             .set_error_handler(no_stream_is_a_warning)
             .init_resource::<Muted>()
             .add_observer(on_toggle_music)
+            .add_systems(Startup, restore_muted)
             .add_systems(OnExit(AppState::AssetLoading), start)
             .add_systems(OnEnter(AppState::Menu), fade_to_screen)
             .add_systems(OnEnter(AppState::Game), fade_to_screen)
@@ -65,6 +66,11 @@ fn no_stream_is_a_warning(error: BevyError, context: ErrorContext) {
 /// Whether the player turned the music off.
 #[derive(Resource, Default)]
 pub struct Muted(pub bool);
+
+/// Starts with the music as the player last left it.
+fn restore_muted(settings: Res<GameSettings>, mut muted: ResMut<Muted>) {
+    muted.0 = settings.muted;
+}
 
 /// Turns the music off, or back on.
 #[derive(Event, Clone, Copy, Default)]
@@ -152,10 +158,13 @@ fn mute_key(keyboard: Res<ButtonInput<KeyCode>>, mut commands: Commands) {
 fn on_toggle_music(
     _: On<ToggleMusic>,
     mut muted: ResMut<Muted>,
+    mut settings: ResMut<GameSettings>,
     state: Res<State<AppState>>,
     pool: Single<MusicVolume, With<SamplerPool<MusicPool>>>,
 ) {
     muted.0 = !muted.0;
+    // Saved with the other settings.
+    settings.muted = muted.0;
     let (volume, mut events) = pool.into_inner();
     volume.fade_to(
         level(*state.get(), muted.0),

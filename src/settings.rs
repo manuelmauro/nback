@@ -14,6 +14,8 @@ pub struct GameSettings {
     /// Whether the player has opened "How to play". Until then, and while no
     /// game is recorded, PLAY shows it before the first game.
     pub seen_tutorial: bool,
+    /// Whether the player turned the music off.
+    pub muted: bool,
 }
 
 impl Default for GameSettings {
@@ -23,6 +25,7 @@ impl Default for GameSettings {
             round_time: 3.0,
             channels: ChannelSet::ALL,
             seen_tutorial: false,
+            muted: false,
         }
     }
 }
@@ -102,6 +105,7 @@ mod tests {
             round_time: f32::NAN,
             channels: ChannelSet::EMPTY,
             seen_tutorial: false,
+            muted: false,
         }
         .sanitized();
         assert_eq!(settings.n, MIN_N);
