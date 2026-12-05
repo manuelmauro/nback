@@ -72,8 +72,9 @@ jobs:
             echo "has-keystore=yes" >> "$GITHUB_OUTPUT"
           fi
 
-  # Build a signed APK for arm64 phones. Not uploaded as an artifact, so the
-  # itch.io job (which pushes every artifact) leaves it out.
+  # Build a signed APK (to sideload) and App Bundle (for Google Play) for arm64
+  # phones. Not uploaded as artifacts, so the itch.io job (which pushes every
+  # artifact) leaves them out.
   release-android:
     runs-on: ubuntu-latest
     needs: check-if-android-signing-is-configured
@@ -113,7 +114,7 @@ jobs:
           echo "ORG_GRADLE_PROJECT_versionName=$version" >> "$GITHUB_ENV"
           echo "ORG_GRADLE_PROJECT_versionCode=$((major * 10000 + minor * 100 + patch))" >> "$GITHUB_ENV"
 
-      - name: Build and sign the APK
+      - name: Build and sign the APK and the App Bundle
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -129,6 +130,16 @@ jobs:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file: target/nback-release.apk
           asset_name: ${{ env.binary }}-android-${{ steps.get_version.outputs.tag }}.apk
+          tag: ${{ github.ref }}
+          overwrite: true
+
+      - name: Upload the App Bundle to the release
+        if: ${{ env.add_binaries_to_github_release == 'true' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: target/nback-release.aab
+          asset_name: ${{ env.binary }}-android-${{ steps.get_version.outputs.tag }}.aab
           tag: ${{ github.ref }}
           overwrite: true
 
