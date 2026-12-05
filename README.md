@@ -53,6 +53,9 @@ Settings and scores are saved automatically:
 - **Browser:** the page's `localStorage`.
 - **Android:** an SQLite database in the app's private storage.
 
+Nothing leaves the device: the game has no accounts, ads or analytics and
+makes no network requests. See the [privacy policy].
+
 ## Building
 
 You need [rustup] (the pinned toolchain in `rust-toolchain.toml` is installed
@@ -98,13 +101,14 @@ JDK 17+ and `cargo install cargo-ndk`. The game is built as a native library
 ```bash
 just android         # debug-signed APK in target/nback-debug.apk
 just android-run     # ... installed and started on the connected device
-just android-release # signed release APK in target/nback-release.apk
+just android-release # signed release APK and App Bundle (for Google Play) in
+                     # target/nback-release.apk and target/nback-release.aab
 ```
 
 `just android-release` signs with the keystore given by `ANDROID_KEYSTORE_PATH`,
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
-The release workflow (`.github/workflows/release.yaml`) builds it for every
-`v*` tag and attaches it to the GitHub release, with the version taken from
+The release workflow (`.github/workflows/release.yaml`) builds both for every
+`v*` tag and attaches them to the GitHub release, with the version taken from
 the tag. It needs these repository secrets, and is skipped without them:
 
 | Secret | Value |
@@ -116,6 +120,10 @@ the tag. It needs these repository secrets, and is skipped without them:
 
 Keep the keystore safe: updates to an installed app must be signed with the
 same key.
+
+The Google Play listing (texts, icon, feature graphic, screenshots) is in
+`fastlane/metadata/android/`, and [`fastlane/PLAY_STORE.md`](fastlane/PLAY_STORE.md)
+lists the steps to publish it.
 
 ## Contributing
 
@@ -142,6 +150,7 @@ and the soundtrack, "Drift", by the small synthesizer in `tools/soundtrack`
 [Dual-N-Back]: https://en.wikipedia.org/wiki/N-back
 [eSpeak NG]: https://github.com/espeak-ng/espeak-ng
 [play it online]: https://manuelmauro.github.io/nback/
+[privacy policy]: https://manuelmauro.github.io/nback/privacy.html
 [Rust]: https://www.rust-lang.org/
 [Bevy]: https://bevy.org/
 [rustup]: https://rustup.rs/

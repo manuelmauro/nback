@@ -1,0 +1,1 @@
+First release of Dual N-Back on Google Play: train position, color, shape and spoken-letter cues with adaptive levels, a guided how-to-play and a progress chart. No ads, no account, works offline.
