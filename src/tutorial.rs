@@ -17,7 +17,7 @@ use crate::{
     nback::{Channel, ChannelSet, Cue, Letter, Position, Shape, stimulus::Hue},
     safe_area::SafeAreaRoot,
     settings::GameSettings,
-    space::Tile,
+    space::{BoardSlot, Tile},
     state::AppState,
     theme,
 };
@@ -356,6 +356,7 @@ fn spawn_page(mut commands: Commands, page: Res<Page>) {
             ]
             --
             // The board plays the demonstration here.
+            BoardSlot
             Node { flex_grow: 1. }
             --
             @theme::panel()
