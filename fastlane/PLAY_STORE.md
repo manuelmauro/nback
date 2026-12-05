@@ -21,12 +21,13 @@ Play Console form. Package name: `dev.nutsandbolts.nback`.
 
 ## 2. Payments profile
 
-Set up the payments profile linked to the developer account as a
-**business** profile: the sole proprietorship's legal name, address and VAT
-number, so that Google's statements match the invoices you issue (check
-that Play offers the business profile type for a personal developer
-account when creating it). Needed even for a free app if you may ever sell
-anything.
+A personal developer account uses an **individual** payments profile, in
+your legal name. For a sole proprietorship that's the business itself (same
+person, same tax number), so nothing else is needed. If the profile's
+settings have a tax information or VAT field, add the VAT number there. The
+invoices you issue to Google carry Google's VAT number and yours, under the
+reverse charge, whatever the profile type. Needed even for a free app if
+you may ever sell anything.
 
 **Price: free.** An app published as free can never be changed to paid on
 Google Play. This is intended: the game launches free.
@@ -49,7 +50,8 @@ Play only accepts App Bundles (`.aab`).
   - or from CI: push a `vX.Y.Z` tag; the release workflow attaches
     `nback-android-vX.Y.Z.aab` to the GitHub release.
 - The versionCode comes from the tag: `major*10000 + minor*100 + patch`
-  (1.0.0 is 10000). Every upload needs a higher versionCode, so tag a new
+  (1.1.0, the first Play release, is 10100; v1.0.0 was released before
+  the Play listing existed). Every upload needs a higher versionCode, so tag a new
   version for each upload. A local build without the Gradle properties
   `versionCode`/`versionName` gets versionCode 1.
 - Already met: target API 36, 64-bit (arm64-v8a) native code, 16 KB page
@@ -104,7 +106,7 @@ layout, also read by F-Droid):
 | App icon | `images/icon.png` | 512×512 PNG |
 | Feature graphic | `images/featureGraphic.png` | 1024×500 PNG, no alpha |
 | Phone screenshots | `images/phoneScreenshots/1.jpg`…`6.jpg` | 1080×2160 |
-| Release notes (1.0.0) | `changelogs/10000.txt` | 500 chars |
+| Release notes (1.1.0) | `changelogs/10100.txt` | 500 chars |
 
 - The feature graphic is drawn by `fastlane/tools/feature_graphic.swift`
   (see the comment at its top for how to run it).
