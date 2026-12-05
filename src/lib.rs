@@ -73,6 +73,11 @@ pub fn main() {
     #[cfg(feature = "debug")]
     app.add_plugins(debug::DebugPlugin);
 
+    // Adopts UIKit's scene life cycle, which winit 0.30 lacks and the iOS 27
+    // SDK requires (with `UIApplicationSceneManifest` in ios/Info.plist).
+    #[cfg(target_os = "ios")]
+    app.add_plugins(bevy_ios_app_delegate::IosAppDelegatePlugin);
+
     app.add_systems(Update, (fit_ui_scale, log_transitions))
         .run();
 
@@ -96,14 +101,23 @@ fn default_plugins() -> PluginGroupBuilder {
             canvas: Some("#bevy".into()),
             fit_canvas_to_parent: true,
             prevent_default_event_handling: true,
+            // On iOS the window must fill the screen: a requested size
+            // becomes the window's frame, and UIKit doesn't resize it. The
+            // status bar is hidden through winit's view controller, since
+            // with scenes UIKit ignores Info.plist's `UIStatusBarHidden`.
+            #[cfg(target_os = "ios")]
+            mode: bevy::window::WindowMode::BorderlessFullscreen(MonitorSelection::Primary),
+            #[cfg(target_os = "ios")]
+            prefers_status_bar_hidden: true,
             ..default()
         }),
         ..default()
     });
-    // gilrs has no Android backend; its plugin would only log an error.
-    #[cfg(target_os = "android")]
+    // gilrs has no Android or iOS backend; its plugin would only log an
+    // error.
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     return plugins.disable::<bevy::gilrs::GilrsPlugin>();
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     plugins
 }
 

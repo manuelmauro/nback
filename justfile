@@ -130,6 +130,33 @@ android-run: android
     adb install -r target/nback-debug.apk
     adb shell am start -n dev.nutsandbolts.nback/.MainActivity
 
+# Build the iOS app for the simulator (needs Xcode)
+ios-sim:
+    rustup target add aarch64-apple-ios-sim
+    xcodebuild -project ios/nback.xcodeproj -scheme nback -configuration Debug \
+        -sdk iphonesimulator -derivedDataPath ios/build build
+
+# Build, install and launch the iOS app on a booted simulator (or the first
+# available iPhone simulator)
+ios-sim-run: ios-sim
+    #!/usr/bin/env bash
+    set -euo pipefail
+    device="$(xcrun simctl list devices booted | grep -Eo '[0-9A-F-]{36}' | head -1 || true)"
+    if [ -z "$device" ]; then
+        device="$(xcrun simctl list devices available | grep -m1 iPhone | grep -Eo '[0-9A-F-]{36}')"
+        xcrun simctl boot "$device"
+        open -a Simulator
+    fi
+    xcrun simctl install "$device" ios/build/Build/Products/Debug-iphonesimulator/nback.app
+    xcrun simctl launch --console-pty "$device" dev.nutsandbolts.nback
+
+# Build the iOS app for an iPhone. Set your team in Xcode first (Signing &
+# Capabilities), or pass DEVELOPMENT_TEAM=<team id>.
+ios-device:
+    rustup target add aarch64-apple-ios
+    xcodebuild -project ios/nback.xcodeproj -scheme nback -configuration Release \
+        -sdk iphoneos -derivedDataPath ios/build -allowProvisioningUpdates build
+
 # Build the browser version and serve it on http://localhost:8000
 web-serve: web
     python3 -m http.server 8000 -d target/web

@@ -60,6 +60,12 @@ bevy = { version = "0.20.1", default-features = false, features = [
     "android-native-activity",
 ] }
 
+# winit 0.30 doesn't adopt UIKit's scene life cycle, which apps built with
+# the iOS 27 SDK must (winit#4224); this plugin provides the scene delegate
+# and moves winit's window onto the scene.
+[target.'cfg(target_os = "ios")'.dependencies]
+bevy_ios_app_delegate = "0.7.0"
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4.3", features = ["wasm_js"] }
 js-sys = "0.3.107"
@@ -103,6 +109,10 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# The iOS app's Release build (see ios/build_rust.sh): small, like Android's.
+[profile.ios-release]
+inherits = "android-release"
 
 [dev-dependencies]
 serde = { version = "1.0.229", features = ["derive"] }

@@ -4,7 +4,7 @@ use bevy::{
     ui_widgets::{Activate, Button},
 };
 
-use crate::{nback::Channel, state::AppState, theme};
+use crate::{config, nback::Channel, state::AppState, theme};
 
 use super::{GameSystems, phase::GamePhase, session::Session};
 
@@ -51,7 +51,7 @@ impl AnswerButton {
         let label = props.label;
         let key = props.key;
         // Keyboard shortcuts mean nothing on a phone.
-        let key_cap = (!cfg!(target_os = "android")).then(|| {
+        let key_cap = (!config::PHONE).then(|| {
             bsn_list! {
                 Node {
                     padding: UiRect::axes(px(8), px(1)),

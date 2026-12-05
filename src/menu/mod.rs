@@ -9,6 +9,7 @@ use bevy::{
 };
 
 use crate::{
+    config,
     history::ScoreHistory,
     music::{Muted, music_toggle},
     nback::Channel,
@@ -60,9 +61,9 @@ fn spawn_menu(
     scores: Res<ScoreHistory>,
     muted: Res<Muted>,
 ) {
-    // Quitting would only freeze the page in a browser, and Android apps
-    // are left with the system's back and home gestures, not a button.
-    let quit = (!cfg!(any(target_arch = "wasm32", target_os = "android"))).then(|| {
+    // Quitting would only freeze the page in a browser, and phone apps are
+    // left with the system's gestures, not a button.
+    let quit = (!cfg!(target_arch = "wasm32") && !config::PHONE).then(|| {
         bsn_list! {
             @MenuButton {
                 @label: "QUIT",
@@ -73,7 +74,7 @@ fn spawn_menu(
     });
 
     // Keyboard shortcuts mean nothing on a phone.
-    let shortcuts = (!cfg!(target_os = "android")).then(|| {
+    let shortcuts = (!config::PHONE).then(|| {
         bsn_list! {
             @theme::text("A S D F answer  ·  Esc pauses  ·  M music", theme::FONT_XS, theme::TEXT_FAINT)
             Node { margin: UiRect::top(theme::SP_SM) }
