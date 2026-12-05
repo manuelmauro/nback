@@ -1,0 +1,34 @@
+Dual N-Back is a working-memory game. Each round, a tile lands on a 3×3 grid and a letter is spoken. Your task: notice when a cue repeats the one from N rounds earlier, and tap its button.
+
+<b>Four kinds of cue</b>
+• Position: where the tile lands
+• Color: the color of the tile
+• Shape: the shape of the tile
+• Sound: the spoken letter
+
+Train any combination of them, from a single cue to all four at once.
+
+<b>Levels that follow you</b>
+Each game has 20 + N² rounds of 3 seconds. Your score is computed over all the cues you train, and the next level adapts to it:
+• 80% or more: the level goes up to N+1
+• 51% to 79%: you stay at the same level
+• 50% or less: the level goes down to N−1
+Levels range from 1-back to 9-back, and you can always pick the level yourself in the menu.
+
+<b>Learn as you go</b>
+A short, guided how-to-play walks you through the rules step by step on the real board before your first game, and stays one tap away in the menu.
+
+<b>See your progress</b>
+The menu lists your recent games with their cues, score and level change. The progress screen charts your level and score over time and shows your accuracy on each cue, so you can see which one needs work.
+
+<b>A calm place to focus</b>
+The board floats in a 3D neon space, with an original synthesized soundtrack that you can mute.
+
+<b>Respects your privacy</b>
+• No ads, no tracking, no analytics
+• No account, no sign-in
+• Works fully offline: the app does not even request internet access
+• Your settings and history stay on your device
+
+<b>Free and open source</b>
+Dual N-Back is free and its source code is public: https://github.com/manuelmauro/nback

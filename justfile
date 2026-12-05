@@ -98,7 +98,7 @@ web:
     else
         echo "wasm-opt (binaryen) not found, skipping the extra size pass"
     fi
-    cp -R wasm/index.html wasm/restart-audio-context.js wasm/manifest.webmanifest wasm/sw.js wasm/icons target/web/
+    cp -R wasm/index.html wasm/privacy.html wasm/restart-audio-context.js wasm/manifest.webmanifest wasm/sw.js wasm/icons target/web/
     (cd target/web && zip -qr ../nback-web.zip .)
     ls -lh target/web/nback_bg.wasm target/nback-web.zip
 
@@ -116,19 +116,23 @@ android: android-lib
     cp android/app/build/outputs/apk/debug/app-debug.apk target/nback-debug.apk
     @echo "APK: target/nback-debug.apk"
 
-# Build a release APK, signed with the keystore in ANDROID_KEYSTORE_PATH
-# (plus ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)
+# Build a release APK (to sideload) and App Bundle (for Google Play), both
+# signed with the keystore in ANDROID_KEYSTORE_PATH (plus
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)
 android-release:
     #!/usr/bin/env bash
     set -euo pipefail
     if [ -z "${ANDROID_KEYSTORE_PATH:-}" ]; then
-        echo "ANDROID_KEYSTORE_PATH is not set: cannot sign the release APK" >&2
+        echo "ANDROID_KEYSTORE_PATH is not set: cannot sign the release build" >&2
         exit 1
     fi
     just android-lib
-    (cd android && ./gradlew assembleRelease)
+    (cd android && ./gradlew assembleRelease bundleRelease)
+    mkdir -p target
     cp android/app/build/outputs/apk/release/app-release.apk target/nback-release.apk
+    cp android/app/build/outputs/bundle/release/app-release.aab target/nback-release.aab
     echo "APK: target/nback-release.apk"
+    echo "AAB: target/nback-release.aab"
 
 # Install the debug APK on the connected device and start it
 android-run: android
