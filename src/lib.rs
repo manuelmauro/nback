@@ -25,7 +25,6 @@ mod persistence;
 mod safe_area;
 mod settings;
 mod space;
-mod splash;
 mod state;
 mod theme;
 mod tutorial;
@@ -38,7 +37,6 @@ use crate::{
     persistence::PersistencePlugin,
     safe_area::SafeAreaPlugin,
     space::SpacePlugin,
-    splash::SplashPlugin,
     state::AppState,
     tutorial::TutorialPlugin,
 };
@@ -62,7 +60,6 @@ pub fn main() {
             PersistencePlugin,
             SafeAreaPlugin,
             SpacePlugin,
-            SplashPlugin,
             MenuPlugin,
             MusicPlugin,
             GamePlugin,
