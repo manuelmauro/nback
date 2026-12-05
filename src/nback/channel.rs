@@ -58,6 +58,20 @@ impl ChannelSet {
         self.set(channel, true);
     }
 
+    /// One bit per channel, bit `i` for `Channel::ALL[i]`; how the set is
+    /// stored.
+    pub fn bits(self) -> u8 {
+        self.0
+            .iter()
+            .enumerate()
+            .fold(0, |bits, (i, &on)| bits | (u8::from(on) << i))
+    }
+
+    /// The inverse of [`Self::bits`]; higher bits are ignored.
+    pub fn from_bits(bits: u8) -> ChannelSet {
+        ChannelSet(std::array::from_fn(|i| bits & (1 << i) != 0))
+    }
+
     pub fn is_empty(self) -> bool {
         self == Self::EMPTY
     }
@@ -81,6 +95,16 @@ impl FromIterator<Channel> for ChannelSet {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bits_round_trip() {
+        for bits in 0..16 {
+            assert_eq!(ChannelSet::from_bits(bits).bits(), bits);
+        }
+        assert_eq!(ChannelSet::ALL.bits(), 0b1111);
+        let colour_and_sound: ChannelSet = [Channel::Color, Channel::Sound].into_iter().collect();
+        assert_eq!(colour_and_sound.bits(), 0b1010);
+    }
 
     #[test]
     fn index_matches_all_order() {

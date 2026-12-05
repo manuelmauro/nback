@@ -92,11 +92,21 @@ impl Framing {
         size: 0.5,
     };
 
+    /// Behind the progress chart: the board glides up out of view and
+    /// leaves the chart alone in space.
+    const PROGRESS: Framing = Framing {
+        pitch: 0.9,
+        sway: 0.45,
+        center: 1.9,
+        size: 0.24,
+    };
+
     fn for_state(state: AppState) -> Framing {
         match state {
             AppState::AssetLoading | AppState::Menu => Framing::MENU,
             AppState::Tutorial => Framing::TUTORIAL,
             AppState::Game => Framing::GAME,
+            AppState::Progress => Framing::PROGRESS,
         }
     }
 

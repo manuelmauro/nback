@@ -22,6 +22,7 @@ mod menu;
 mod music;
 mod nback;
 mod persistence;
+mod progress;
 mod safe_area;
 mod settings;
 mod space;
@@ -35,6 +36,7 @@ use crate::{
     menu::MenuPlugin,
     music::MusicPlugin,
     persistence::PersistencePlugin,
+    progress::ProgressPlugin,
     safe_area::SafeAreaPlugin,
     space::SpacePlugin,
     state::AppState,
@@ -65,6 +67,7 @@ pub fn main() {
             GamePlugin,
             theme::ThemePlugin,
             TutorialPlugin,
+            ProgressPlugin,
         ));
 
     #[cfg(feature = "debug")]

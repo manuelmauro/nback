@@ -2,7 +2,11 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{history::ScoreRecord, nback::Channel, settings::GameSettings};
+use crate::{
+    history::ScoreRecord,
+    nback::{Channel, ChannelSet},
+    settings::GameSettings,
+};
 
 /// Settings as saved; mirrors the SQLite columns.
 #[derive(Serialize, Deserialize)]
@@ -29,6 +33,11 @@ struct StoredScore {
     wrong: usize,
     f1_score_percent: usize,
     played_at: String,
+    /// `ChannelSet::bits`; missing from saves made before it existed.
+    #[serde(default)]
+    channels: Option<u8>,
+    #[serde(default)]
+    channel_f1: [Option<usize>; 4],
 }
 
 pub fn settings_to_json(s: &GameSettings) -> serde_json::Result<String> {
@@ -74,6 +83,8 @@ pub fn scores_to_json(scores: &[ScoreRecord]) -> serde_json::Result<String> {
             wrong: r.wrong,
             f1_score_percent: r.f1_score_percent,
             played_at: r.played_at.clone(),
+            channels: r.channels.map(ChannelSet::bits),
+            channel_f1: r.channel_f1,
         })
         .collect();
     serde_json::to_string(&stored)
@@ -91,6 +102,8 @@ pub fn scores_from_json(json: &str) -> serde_json::Result<Vec<ScoreRecord>> {
             wrong: s.wrong,
             f1_score_percent: s.f1_score_percent,
             played_at: s.played_at,
+            channels: s.channels.map(ChannelSet::from_bits),
+            channel_f1: s.channel_f1,
         })
         .collect())
 }
@@ -128,6 +141,8 @@ mod tests {
             wrong: 18,
             f1_score_percent: 64,
             played_at: "2026-12-01 10:20:30".into(),
+            channels: Some(ChannelSet::ALL),
+            channel_f1: [Some(70), Some(60), Some(55), Some(72)],
         }];
         let json = scores_to_json(&scores).unwrap();
         assert_eq!(scores_from_json(&json).unwrap(), scores);
@@ -141,6 +156,14 @@ mod tests {
         assert_eq!(settings.n, 4);
         assert!(!settings.seen_tutorial);
         assert!(!settings.muted);
+    }
+
+    #[test]
+    fn scores_from_before_the_cues_were_recorded_load() {
+        let json = r#"[{"n":2,"total_rounds":24,"round_duration":3.0,"correct":70,"wrong":18,"f1_score_percent":64,"played_at":"2026-12-01 10:20:30"}]"#;
+        let scores = scores_from_json(json).unwrap();
+        assert_eq!(scores[0].channels, None);
+        assert_eq!(scores[0].channel_f1, [None; 4]);
     }
 
     #[test]
